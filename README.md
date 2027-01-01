@@ -1,10 +1,12 @@
 # Earth and Moon orbits
 
-An interactive 3D page that shows how Earth orbits the Sun and the Moon orbits Earth, with real dates, seasons, the constellations, Moon phases and every solar and lunar eclipse from 2020 to 2040.
+An interactive 3D page that shows how Earth orbits the Sun and the Moon orbits Earth, with real dates, seasons, the constellations, Moon phases and every solar and lunar eclipse from 2000 to 2050.
 
 **Open it:** https://t-thirupathi.github.io/earth-and-moon-orbits/
 
-Drag the picture in any direction to turn it. Pinch to zoom, or hold Ctrl and scroll with a mouse.
+New to this? **Guided tour** goes through Earth's tilt, the seasons, Moon phases and eclipses in 12 short steps. **True scale** shows everything at its real size and distance, so you have to zoom in hundreds of times to find Earth.
+
+Play runs on from one year into the next. Drag the picture in any direction to turn it. Pinch to zoom, or hold Ctrl and scroll with a mouse.
 
 Add `#orbits-2031`, `#solar-eclipse-2031` or `#lunar-eclipse-2028` to the address to link to one view and year.
 
@@ -14,7 +16,7 @@ Add `#orbits-2031`, `#solar-eclipse-2031` or `#lunar-eclipse-2028` to the addres
 | --- | --- |
 | `index.html` | The page and its drawing code |
 | `eclipses.js` | Eclipse geometry and wording |
-| `years.js` | Eclipses, new and full moons, equinoxes and solstices for 2020 to 2040 |
+| `years.js` | Eclipses, new and full moons, equinoxes and solstices for 2000 to 2050 |
 | `constellations.js` | Star figures of the 12 zodiac constellations |
 | `textures.js` | Earth and Moon surface maps |
 | `three.min.js` | three.js r128 |

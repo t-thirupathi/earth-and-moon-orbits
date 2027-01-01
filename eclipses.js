@@ -25,10 +25,10 @@ const total=(e,way)=>{const l=all[e.group].filter(x=>x.kind==='total'&&(x.utc-e.
 
 // what to say about an eclipse
 function story(e){let s;
- if(e.group==='solar')s=({total:`The Moon’s full shadow crosses ${e.where}, where the Sun is completely covered.`,
+ if(e.group==='solar')s=(e.say||{total:`The Moon’s full shadow crosses ${e.where}, where the Sun is completely covered.`,
   ring:`The Moon is too far from Earth this time to cover the whole Sun, so a bright ring is left around it. The path crosses ${e.where}.`,
-  mixed:`A rare mix: the Sun is completely covered along most of the path, but a ring is left near its ends. The path crosses ${e.where}.`,
-  partial:`The centre of the Moon’s shadow misses Earth, so the Sun is only partly covered. It can be seen from ${e.where}.`})[e.kind]+' '+(e.india||'It cannot be seen from India.');
+  mixed:`A rare mix: the Sun is completely covered along the middle of the path, but only a ring is left near its ends. The path crosses ${e.where}.`,
+  partial:`The centre of the Moon’s shadow misses Earth, so the Sun is only partly covered. It can be seen from ${e.where}.`}[e.kind])+' '+(e.india||'It cannot be seen from India.');
  else{const{inFull:f,inPart:p}=shade(e,0),when=i=>span(e.utc-e.sd[i]*36e5,e.utc+e.sd[i]*36e5),pc=f<.01?'less than 1%':Math.round(f*100)+'%';
   s=e.kind==='total'?`The whole Moon passes through Earth’s full shadow. It turns copper red because the only sunlight that reaches it has been bent through Earth’s air. It is fully in shadow from ${when(2)}.`
    :e.kind==='partial'?(f>.9?`Almost the whole Moon, ${pc} of its face, goes into Earth’s full shadow.`:f<.1?`Only a small part of the Moon, ${pc} of its face, goes into Earth’s full shadow, so the bite is tiny.`:`At most ${pc} of the Moon’s face goes into Earth’s full shadow, so it looks as if a bite has been taken out.`)+` This lasts from ${when(1)}.`
@@ -37,7 +37,7 @@ function story(e){let s;
  return`${e.type}, at ${e.group==='solar'?'new':'full'} moon. ${s}`}
 
 // --- new and full moons, and the turning points of the year ---
-const T0=Date.UTC(2020,0,1)-IST,phases=full=>(full?D.fullMoons:D.newMoons).map(([d,off])=>({utc:T0+d*DAY,off}));
+const T0=Date.UTC(2000,0,1)-IST,phases=full=>(full?D.fullMoons:D.newMoons).map(([d,off])=>({utc:T0+d*DAY,off}));
 const nextMoon=(full,ms)=>phases(full).find(m=>m.utc>ms)?.utc;
 // every new moon (solar) or full moon (lunar) of a year, and the eclipse it brings, if any
 const months=(group,y)=>phases(group==='lunar').map(m=>({...m,date:clock(m.utc)})).filter(m=>m.date.year===y).map(m=>({...m,hit:all[group].find(e=>Math.abs(e.utc-m.utc)<DAY/2)}));
@@ -74,7 +74,7 @@ function best(e,pl){let b={t:0,cov:0};const go=(a,z,st)=>{for(let t=a;t<=z;t+=st
 
 // radii of Earth's shadow at the Moon, and how much of the Moon is inside each part
 function shade(e,t){const s=at(e,t),x=s.m[0],full=EARTH-x*(SUN-EARTH)/s.ds,part=EARTH+x*(SUN+EARTH)/s.ds,d=Math.hypot(s.m[1],s.m[2]);
- return{full,part,inFull:cover(MOON,full,d),inPart:cover(MOON,part,d)}}
+ const f=cover(MOON,full,d);return{full,part,inFull:f<5e-4?0:f,inPart:cover(MOON,part,d)}}
 
-return{FIRST:2020,LAST:2040,solar,lunar,places,SUN,MOON,EARTH,clock,inYear,top,total,story,nextMoon,months,seasons,at,axes,spot,sky,best,shade,cover}})();
+return{FIRST:2000,LAST:2050,solar,lunar,places,SUN,MOON,EARTH,clock,inYear,top,total,story,nextMoon,months,seasons,at,axes,spot,sky,best,shade,cover}})();
 if(typeof module!=='undefined')module.exports=ECL;
