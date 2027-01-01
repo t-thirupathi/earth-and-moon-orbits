@@ -55,9 +55,11 @@ button:disabled{opacity:.35;cursor:default;border-color:var(--line)}
 #behind{margin:2px 0 10px;color:var(--dim)}#behind b{font-weight:600;color:var(--sun)}#behind b+b{color:var(--ink)}
 .shape{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.shape[hidden]{display:none}
 #bar{position:absolute;left:14px;bottom:10px;height:7px;border:solid var(--ink);border-width:0 1.5px 1.5px;pointer-events:none}#bar[hidden]{display:none}#bar span{position:absolute;left:0;bottom:6px;font-size:13px;white-space:nowrap;text-shadow:0 0 4px #000,0 0 4px #000}
-#goto button{flex:1 1 auto;padding:8px 10px}@media(max-width:600px){#goto{gap:6px}#goto button{padding:8px 6px;font-size:15px}}#about{margin:8px 0 10px;color:var(--dim)}@media(max-width:600px){#looks{gap:6px}#looks button{flex:1 1 auto;padding:8px 9px}}
+#goto button{flex:1 1 auto;padding:8px 10px}@media(max-width:600px){#goto{gap:6px}#goto button{padding:8px 6px;font-size:15px}}#about{margin:8px 0 10px;color:var(--dim)}@media(max-width:600px){#looks{gap:6px}#looks button{flex:1 1 auto;padding:8px 7px;font-size:15px}}
 #pip{position:absolute;right:10px;bottom:4px;margin:0;pointer-events:none;text-align:center;font-size:13px;line-height:1.3;white-space:nowrap;color:var(--dim)}#pip[hidden]{display:none}#pip canvas{position:static;display:block;width:100px;width:clamp(64px,calc((100svh - 360px)*.3),100px);height:auto;aspect-ratio:1;margin:0 auto 2px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 #card{margin-top:10px;padding:12px 16px 16px;border:1px solid var(--line);border-radius:12px;background:#0a0f19}#card[hidden]{display:none}#card h2{margin:0;font-size:20px;font-weight:600;line-height:1.3}#card p{margin:4px 0 12px;font-size:17px;max-width:60ch;min-height:3em}@media(max-width:600px){#card p{min-height:6em}}#card .num{margin:0;font-size:14px;color:var(--dim);min-height:0}#next{background:var(--ink);color:#0a0e16;border-color:var(--ink);min-width:96px}#stop{margin-left:auto;background:none}
+/* no 3D graphics in this browser */
+.flat #stage{aspect-ratio:3/1!important}.flat #stage :is(i,#bar,#pip,#lead),.flat .inset svg,.flat #down{display:none!important}.flat #stage:not(.fig)::after{content:"The 3D pictures could not start in this browser, but the dates and figures still work.";position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--dim)}
 /* during the tour: only the picture, the card and the close-ups, all on one screen */
 .touring :is(#run,#goto,#about,#behind,.shape,.hint,.turn,#events,#totals,#enote,#jumps,#eclipses,#note,.why){display:none!important}
 .touring #stage{aspect-ratio:auto!important;height:330px;height:clamp(210px,calc(100svh - 360px),680px)}@media(min-width:900px){.touring #stage{height:450px;height:clamp(300px,calc(100svh - 270px),680px)}}.touring .read{scroll-margin-top:12px}
@@ -662,8 +664,8 @@ function load(s){const find=k=>s.sel&&ECL.inYear(k,year).find(e=>e.utc===s.sel[k
  if(s.mode&&s.mode!=='year'){go(s.mode);if(s.t!=null){if(s.place&&s.mode==='solar')seen(s.place);t=s.t;fresh=false}}draw()}
 function start(s){s={...s};const h=fromHash();if(h){if(h.mode!==s.mode||h.year&&h.year!==s.year)s.t=null;s.mode=h.mode;s.year=h.year||s.year}
  try{build();size();const ro=new ResizeObserver(()=>{size();draw();drawMonths()});ro.observe($('stage'));ro.observe($('tilt').parentNode)}
- catch(err){console.error(err);ok=false;const mo=new ResizeObserver(drawMonths);mo.observe($('app'))}
- bind();load(s);if(!ok)$('note').textContent='The 3D pictures could not start in this browser, but the dates and figures still work.'}
+ catch(err){console.error(err);ok=false;$('app').classList.add('flat');const mo=new ResizeObserver(drawMonths);mo.observe($('app'))}
+ bind();load(s)}
 start();
 }
 </script></body></html>
