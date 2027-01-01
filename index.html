@@ -156,10 +156,11 @@ const WORLD='varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl
 const v4=(x=0,y=0,z=0,r=0)=>({value:{x,y,z,w:r,isVector4:true}});
 let MAT;
 const tex=s=>{const i=new Image(),t=new THREE.Texture(i);t.anisotropy=8;i.onload=()=>{t.needsUpdate=true;draw()};i.src=s;return t};
-const ball=(map,o)=>new THREE.ShaderMaterial({uniforms:{map:{value:map},L:{value:V(1,0,0)},E:{value:V(0,0,1)},amb:{value:o.amb},gain:{value:o.gain},air:{value:o.air},red:{value:0},soft:{value:1},sunP:{value:new THREE.Vector4()},occ:{value:new THREE.Vector4()}},
+// occ: a round body that can hide the Sun from this globe. Size 0 means none (three.js would start it at 1)
+const ball=(map,o)=>new THREE.ShaderMaterial({uniforms:{map:{value:map},L:{value:V(1,0,0)},E:{value:V(0,0,1)},amb:{value:o.amb},gain:{value:o.gain},air:{value:o.air},red:{value:0},soft:{value:1},sunP:{value:new THREE.Vector4()},occ:{value:new THREE.Vector4(0,0,0,0)}},
  vertexShader:'varying vec2 u;varying vec3 n,w;void main(){u=uv;n=mat3(modelMatrix)*normal;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
  extensions:{derivatives:true},fragmentShader:VIS+`uniform sampler2D map;uniform vec3 L,E;uniform vec4 sunP,occ;uniform float amb,gain,air,red,soft;varying vec2 u;varying vec3 n,w;
- void main(){vec3 N=normalize(n);float d=dot(N,L),r=1.-max(dot(N,E),0.),sh=gain*pow(max(d,0.),.7);vec3 m=pow(texture2D(map,u).rgb,vec3(.85));
+ void main(){vec3 N=normalize(n);float d=dot(N,L),r=1.-clamp(dot(N,E),0.,1.),sh=gain*pow(max(d,0.),.7);vec3 m=pow(texture2D(map,u).rgb,vec3(.85));
  vec4 s=occ.w>0.?vis(w,sunP,occ):vec4(1.,0.,9.,9.);
  vec3 c=m*(amb+sh*pow(s.x,soft))+m*sh*red*smoothstep(.12,0.,s.x)*mix(vec3(1.1,.64,.44),vec3(.68,.2,.075),smoothstep(0.,.75,s.y));
  c+=air*vec3(.3,.58,1.)*pow(r,2.6)*(.12+smoothstep(-.15,.5,d)*s.x);gl_FragColor=vec4(c,1.);}`});
