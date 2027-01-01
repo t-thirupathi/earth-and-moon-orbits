@@ -4,6 +4,8 @@ An interactive 3D page that shows how Earth orbits the Sun and the Moon orbits E
 
 **Open it:** https://t-thirupathi.github.io/earth-and-moon-orbits/
 
+Drag the picture in any direction to turn it. Pinch to zoom, or hold Ctrl and scroll with a mouse.
+
 Add `#orbits-2031`, `#solar-eclipse-2031` or `#lunar-eclipse-2028` to the address to link to one view and year.
 
 ## Files
