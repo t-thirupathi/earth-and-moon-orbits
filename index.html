@@ -68,7 +68,7 @@ button:disabled{opacity:.35;cursor:default;border-color:var(--line)}
 <p class="hint yr" id="level"></p>
 <div class="row"><label for="view">View from</label><span>below</span><input type="range" id="view" min="-90" max="90" step="1" value="52"><span>above</span><button id="reset">Reset</button></div>
 <div class="shape yr"><button id="s1" aria-pressed="true">Stretched ellipse</button><button id="s2" aria-pressed="false">True shape</button></div>
-<p class="hint yr">Orange dots mark the solar eclipses of the year. The ring shows the constellations the Sun passes in front of, each in its real direction. Drag the picture in any direction to turn it, and pinch<span class="mouse"> or Ctrl + scroll</span> to zoom. Sizes and distances are not to scale, and Earth's daily spin is slowed down.</p>
+<p class="hint yr">Orange dots mark the solar eclipses of the year. The ring shows the 12 zodiac constellations, each in its real direction. Drag the picture in any direction to turn it, and pinch<span class="mouse"> or Ctrl + scroll</span> to zoom. Sizes and distances are not to scale, and Earth's daily spin is slowed down.</p>
 <p class="hint ec">Dark cone: full shadow (umbra). Fainter cone: partial shadow (penumbra). Drag the picture in any direction to turn it, and pinch<span class="mouse"> or Ctrl + scroll</span> to zoom. It is not to scale, but the two close-ups are.</p>
 <div class="ec chips" id="events" role="group"></div>
 <div class="ec chips" id="totals"><button id="e0"><b></b>previous total</button><button id="e1"><b></b>next total</button></div>
@@ -314,7 +314,7 @@ function drawSigns(cam,to,s,size,now,mid){
  const a=scr(main.sys.position,cam),b=on(dir(s)),k=1-size*.55/(Math.hypot(b[0]-a[0],b[1]-a[1])||1);g.globalAlpha=.55;g.strokeStyle='#ffb845';g.lineWidth=1.5;g.setLineDash([2,6]);g.beginPath();g.moveTo(...a);g.lineTo(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k);g.stroke();g.setLineDash([]);
  const figs=CON.map((c,i)=>{const v=dir(c.at+shift()),q=on(v),h=Math.abs(v.x*to.x+v.y*to.y)/l,
   show=1-clamp(v.dot(to)*4,0,1)*(1-clamp((steep-.25)/.35,0,1)), // seen from the side, the near half of the ring fades out
-  z=size*(c.at>220&&c.at<270?.86:1),x=z*(h+(1-h)*Math.sqrt(steep)),at=q=>[q[0]*x,-q[1]*z];
+  x=size*(h+(1-h)*Math.sqrt(steep)),at=q=>[q[0]*x,-q[1]*size];
   if(show>.02&&q[0]>-size&&q[0]<W+size&&q[1]>-size&&q[1]<H+size){const hot=i===now,f=show*(hot?1:i===mid?.95:.6);
    g.globalAlpha=f*.75;g.strokeStyle=hot?'#ffb845':'#7f93b8';g.lineWidth=1;g.beginPath();for(const n of c.l)n.forEach((m,j)=>{const[u,w]=at(c.s[m]);g[j?'lineTo':'moveTo'](q[0]+u,q[1]+w)});g.stroke();
    g.globalAlpha=f;g.fillStyle=hot?'#ffdc9e':'#e6edff';for(const m of c.s){const[u,w]=at(m);g.beginPath();g.arc(q[0]+u,q[1]+w,Math.max(.6,2-.34*m[2])*Math.sqrt(size/50),0,7);g.fill()}}
