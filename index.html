@@ -202,13 +202,13 @@ const materials=()=>({
 let geo,te,tm;
 const flat=c=>new THREE.MeshBasicMaterial({color:c});
 // a line: a tube of radius r that hardly gets thicker when the view is zoomed in
-const thin={value:1},wire=(c,r)=>new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(c)},r:{value:r},thin},vertexShader:'uniform float r,thin;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*r*(thin-1.),1.);}',fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'});
+const thin={value:1},wire=(c,r)=>new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{c:{value:new THREE.Color(c)},r:{value:r},thin},vertexShader:'uniform float r,thin;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*r*(thin-1.),1.);}',fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'});
 // orient a globe: 'pole' is its north, 'prime' is where longitude 0 points
 const orient=(m,pole,prime)=>m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(prime,pole,prime.clone().cross(pole)));
 const faceEarth=(m,near)=>orient(m,Z.clone().addScaledVector(near,-Z.dot(near)).normalize(),near); // the Moon always shows Earth the same side
 const prime=()=>FACE.clone().applyAxisAngle(AX,-(78*K)+spin);
 const mesh=(m,r=1)=>{const o=new THREE.Mesh(geo,m);o.scale.setScalar(r);return o};
-function axis(R,k,w,paint=flat(0xff6b3d)){const m=new THREE.Mesh(new THREE.CylinderGeometry(w,w,R*k*2,12),paint);m.quaternion.setFromUnitVectors(V(0,1,0),AX);return m}
+function axis(R,k,w,paint){const m=new THREE.Mesh(new THREE.CylinderGeometry(w,w,R*k*2,12,1,!!paint),paint||flat(0xff6b3d));m.quaternion.setFromUnitVectors(V(0,1,0),AX);return m}
 function setup(id){const r=new THREE.WebGLRenderer({canvas:$(id),antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));return r}
 
 let R,main,tilt,phase,X;
