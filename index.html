@@ -208,7 +208,7 @@ const orient=(m,pole,prime)=>m.quaternion.setFromRotationMatrix(new THREE.Matrix
 const faceEarth=(m,near)=>orient(m,Z.clone().addScaledVector(near,-Z.dot(near)).normalize(),near); // the Moon always shows Earth the same side
 const prime=()=>FACE.clone().applyAxisAngle(AX,-(78*K)+spin);
 const mesh=(m,r=1)=>{const o=new THREE.Mesh(geo,m);o.scale.setScalar(r);return o};
-function axis(R,k,w){const m=new THREE.Mesh(new THREE.CylinderGeometry(w,w,R*k*2,12),flat(0xff6b3d));m.quaternion.setFromUnitVectors(V(0,1,0),AX);return m}
+function axis(R,k,w,paint=flat(0xff6b3d)){const m=new THREE.Mesh(new THREE.CylinderGeometry(w,w,R*k*2,12),paint);m.quaternion.setFromUnitVectors(V(0,1,0),AX);return m}
 function setup(id){const r=new THREE.WebGLRenderer({canvas:$(id),antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));return r}
 
 let R,main,tilt,phase,X;
@@ -222,7 +222,7 @@ function build(){
  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));glow.scale.setScalar(RS*5.2);
  const earth=mesh(ball(te,{amb:.1,gain:1.75,air:.75}),RE),moon=mesh(ball(tm,{amb:.1,gain:1.45,air:0}),RM);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(RING,.28,8,128),wire(0x8b97ab,.28));
- sys.add(earth,moon,ring,axis(RE,1.75,.75));
+ sys.add(earth,moon,ring,axis(RE,1.75,.75,wire(0xff6b3d,.75)));
  const dots=(n,r,c)=>{const g=new THREE.Group();for(let i=0;i<n;i++)g.add(new THREE.Mesh(new THREE.SphereGeometry(r,12,8),flat(c)));return g};
  const ticks=dots(12,1.5,0x8fc7ff),marks=dots(4,2.3,0xffb845);
  const orbit=new THREE.Mesh(new THREE.BufferGeometry(),wire(0x4f86bd,.45));S.add(sun,glow,sys,ticks,marks,orbit);
