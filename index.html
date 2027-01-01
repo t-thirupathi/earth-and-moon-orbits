@@ -48,7 +48,7 @@ button:disabled{opacity:.35;cursor:default;border-color:var(--line)}
 #stage.drag{cursor:grabbing}#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#eef2f8;stroke-opacity:.7}
 #stage i{position:absolute;left:0;top:0;font-style:normal;font-size:14px;color:var(--dim);white-space:nowrap;pointer-events:none;text-shadow:0 0 4px #000,0 0 4px #000}
-#stage i.n{font-size:17px;font-weight:600;color:#fff}#stage i.hot,#stage i.now{color:var(--sun)}#stage i.sign{font-size:13px}#stage i.mid{color:var(--ink)}#stage i.ec{color:var(--ink)}#stage i[hidden]{display:none}
+#stage i.n{font-size:17px;font-weight:600;color:#fff}#stage i.hot,#stage i.now{color:var(--sun)}#stage i.sign,#eqName{font-size:13px}#stage #eqName{color:#6fd3c4}#stage i.mid{color:var(--ink)}#stage i.ec{color:var(--ink)}#stage i[hidden]{display:none}
 .row{display:flex;gap:12px;align-items:center}.row label,.row span{flex:none;color:var(--dim)}
 #play{width:88px}@media(max-width:600px){.row{gap:8px}#reset{padding:8px 10px}}.row button{flex:none}.hint{color:var(--dim);font-size:14px;margin:4px 0 0}.mouse{display:none}@media(hover:hover) and (pointer:fine){.mouse{display:inline}}
 #behind{margin:2px 0 10px;color:var(--dim)}#behind b{font-weight:600;color:var(--sun)}#behind b+b{color:var(--ink)}
@@ -60,10 +60,12 @@ button:disabled{opacity:.35;cursor:default;border-color:var(--line)}
 <div class="cols"><section aria-label="Main picture">
 <div class="read num"><b id="date"></b><span id="sub"></span></div>
 <div id="stage" tabindex="0" role="img" aria-label="Earth on its elliptical orbit around the Sun, with the Moon circling Earth and Earth's axis marked N at the top, inside a ring of constellations"><canvas id="stars"></canvas><canvas class="yr" id="signs"></canvas><canvas id="main"></canvas>
-<i class="yr" id="l0">Jan 1</i><i class="yr" id="l3">Apr 1</i><i class="yr" id="l6">Jul 1</i><i class="yr" id="l9">Oct 1</i><i class="yr hot" id="x0"></i><i class="yr hot" id="x1"></i><i class="yr hot" id="x2"></i><i class="yr hot" id="x3"></i><i id="n" class="n yr">N</i>
+<i class="yr" id="l0">Jan 1</i><i class="yr" id="l3">Apr 1</i><i class="yr" id="l6">Jul 1</i><i class="yr" id="l9">Oct 1</i><i class="yr hot" id="x0"></i><i class="yr hot" id="x1"></i><i class="yr hot" id="x2"></i><i class="yr hot" id="x3"></i><i class="yr" id="eqName">Celestial equator</i><i id="n" class="n yr">N</i>
 <svg class="ec" id="lead" aria-hidden="true"><path id="d1"/><path id="d2"/></svg><i class="ec" id="eSun">Sun</i><i class="ec" id="eEarth">Earth</i><i class="ec" id="eMoon">Moon</i><i class="ec" id="eFull">Full shadow</i><i class="ec" id="ePart">Partial shadow</i></div>
 <p class="yr" id="behind">Seen from Earth, the Sun is in front of <b id="signNow"></b>. <b id="signMid"></b> is up at midnight.</p>
 <div class="row"><button id="play">Play</button><input class="yr" type="range" id="day" min="0" max="364.95" step="0.05" value="0" aria-label="Date"><input class="ec" type="range" id="time" min="-3" max="3" step="0.01" value="0" aria-label="Time during the eclipse"></div>
+<div class="shape yr" role="group" aria-label="What the view keeps level"><button id="p1" aria-pressed="true">Orbital plane</button><button id="p2" aria-pressed="false">Celestial plane</button></div>
+<p class="hint yr" id="level"></p>
 <div class="row"><label for="view">View from</label><span>below</span><input type="range" id="view" min="-90" max="90" step="1" value="52"><span>above</span><button id="reset">Reset</button></div>
 <div class="shape yr"><button id="s1" aria-pressed="true">Stretched ellipse</button><button id="s2" aria-pressed="false">True shape</button></div>
 <p class="hint yr">Orange dots mark the solar eclipses of the year. The ring shows the constellations the Sun passes in front of, each in its real direction. Drag the picture in any direction to turn it, and pinch<span class="mouse"> or Ctrl + scroll</span> to zoom. Sizes and distances are not to scale, and Earth's daily spin is slowed down.</p>
@@ -264,7 +266,11 @@ function size(){const s=$('stage').getBoundingClientRect();W=s.width;H=s.height;
  for(let i=0;i<W*H/2600;i++){x.globalAlpha=.15+.7*rnd()**3;x.fillStyle=rnd()>.8?'#bcd6ff':'#fff';x.beginPath();x.arc(rnd()*W*d,rnd()*H*d,(.4+.8*rnd()**4)*d,0,7);x.fill()}}
 const scr=(p,cam)=>{const q=p.clone().project(cam);return[(q.x+1)*W/2,(1-q.y)*H/2]};
 const put=(e,x,y)=>{const h=e.offsetWidth/2+2;x=clamp(x,h,W-h);y=clamp(y,10,H-10);e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;return[x,y,h]};
-const look=()=>{const e=el*K,z=az*K;return{to:V(Math.sin(z)*Math.cos(e),-Math.cos(z)*Math.cos(e),Math.sin(e)),up:V(-Math.sin(z)*Math.sin(e),Math.cos(z)*Math.sin(e),Math.cos(e))}};
+// plane: what the orbit view keeps level. lev goes from 0 (Earth's orbit) to 1 (Earth's equator, the celestial plane)
+let plane='orbit',lev=0,goal=null,move=0;
+const look=()=>{const e=el*K,z=az*K,o={to:V(Math.sin(z)*Math.cos(e),-Math.cos(z)*Math.cos(e),Math.sin(e)),up:V(-Math.sin(z)*Math.sin(e),Math.cos(z)*Math.sin(e),Math.cos(e))};
+ if(lev&&mode==='year'){const q=new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(Z,AX),lev);o.to.applyQuaternion(q);o.up.applyQuaternion(q)}return o};
+const home=()=>mode==='year'&&plane==='sky'?[40,0]:VIEW[kind()];
 const aim=(cam,at,to,up,d)=>{cam.position.copy(at).addScaledVector(to,d);cam.up.copy(up);cam.lookAt(at);cam.updateMatrixWorld()};
 // --- turning and zooming. scl: the chosen U as a share of the picture's width (0: everything fits).
 // pin: the body that keeps its place on the screen while the view turns or time runs ---
@@ -284,6 +290,11 @@ function zoomTo(u,a,b=a){if(!ok)return;if(stale)draw();u=clamp(u,U0,W*(mode==='y
  // pin the body nearest the middle, or a month mark if no body is in the picture
  for(const[id,p,q]of spots()){const px=p.dot(rt)-x,py=p.dot(up)-y,far=Math.hypot(px,py)-q+(q&&Math.abs(px)<W/2/u+q&&Math.abs(py)<H/2/u+q?0:1e4);if(far<least){least=far;pin={id,x:-px,y:-py}}}
  U=u;cen=[x,y];scl=u>U0?u/W:0;soon()}
+// swing the view over to [lev, el, az]; at once for people who prefer less motion
+function glide(to){const a=[lev,el,mod(az+180)-180],ms=matchMedia('(prefers-reduced-motion: reduce)').matches?1:800;let t0;cancelAnimationFrame(move);goal=to;
+ const step=n=>{t0??=n;const k=Math.min(1,(n-t0)/ms),f=k*k*(3-2*k);[lev,el,az]=a.map((v,i)=>v+(to[i]-v)*f);if(k<1)move=requestAnimationFrame(step);else goal=null;sync();draw()};move=requestAnimationFrame(step)}
+const settle=()=>{if(goal){cancelAnimationFrame(move);[lev,el,az]=goal;goal=null}};
+const showPlane=()=>{const v=plane==='sky';$('p1').setAttribute('aria-pressed',!v);$('p2').setAttribute('aria-pressed',v);$('level').textContent=v?"Earth's equator is level, so its orbit leans 23.4°.":"Earth's orbit is level, so its axis leans 23.4°."};
 const NAMES=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];
 const draw=()=>mode==='year'?drawYear():drawEclipse();
 
@@ -291,47 +302,57 @@ const draw=()=>mode==='year'?drawYear():drawEclipse();
 const shift=()=>.01397*(year-2000); // the sky's slow drift since 2000
 const signAt=s=>{const l=mod(s-shift());return CON.reduce((a,c,i)=>mod(l-c.from)<mod(l-CON[a].from)?i:a,0)};
 const names=CON.map(c=>{const e=document.createElement('i');e.className='yr sign';e.textContent=c.n;$('l0').before(e);c.low=Math.max(...c.s.map(q=>-q[1]));return e});
+const along=([m,u,w],f)=>[0,1].map(i=>m[i]+u[i]*Math.cos(f*K)+w[i]*Math.sin(f*K));
 // s: the Sun's direction seen from Earth, size: of a figure in pixels; returns the middle of each figure and how clearly it shows
 function drawSigns(cam,to,s,size,now,mid){
  const g=$('signs').getContext('2d'),d=$('signs').width/W,O=main.sun.position,steep=Math.abs(to.z),l=Math.hypot(to.x,to.y)||1,on=v=>scr(O.clone().addScaledVector(v,SKY),cam);
  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+ // the celestial equator: Earth's equator carried out to the stars. eq: its middle and two arms at right angles
+ const mid0=scr(O,cam),eq=[mid0,...[dir(0),AX.clone().cross(dir(0))].map(v=>on(v).map((q,i)=>q-mid0[i]))];
+ if(lev){g.globalAlpha=.6*lev;g.strokeStyle='#6fd3c4';g.lineWidth=1.5;g.setLineDash([7,6]);g.beginPath();for(let i=0;i<=90;i++)g[i?'lineTo':'moveTo'](...along(eq,i*4));g.stroke()}
  // the line of sight from Earth through the Sun
  const a=scr(main.sys.position,cam),b=on(dir(s)),k=1-size*.55/(Math.hypot(b[0]-a[0],b[1]-a[1])||1);g.globalAlpha=.55;g.strokeStyle='#ffb845';g.lineWidth=1.5;g.setLineDash([2,6]);g.beginPath();g.moveTo(...a);g.lineTo(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k);g.stroke();g.setLineDash([]);
- return CON.map((c,i)=>{const v=dir(c.at+shift()),q=on(v),h=Math.abs(v.x*to.x+v.y*to.y)/l,
+ const figs=CON.map((c,i)=>{const v=dir(c.at+shift()),q=on(v),h=Math.abs(v.x*to.x+v.y*to.y)/l,
   show=1-clamp(v.dot(to)*4,0,1)*(1-clamp((steep-.25)/.35,0,1)), // seen from the side, the near half of the ring fades out
   z=size*(c.at>220&&c.at<270?.86:1),x=z*(h+(1-h)*Math.sqrt(steep)),at=q=>[q[0]*x,-q[1]*z];
   if(show>.02&&q[0]>-size&&q[0]<W+size&&q[1]>-size&&q[1]<H+size){const hot=i===now,f=show*(hot?1:i===mid?.95:.6);
    g.globalAlpha=f*.75;g.strokeStyle=hot?'#ffb845':'#7f93b8';g.lineWidth=1;g.beginPath();for(const n of c.l)n.forEach((m,j)=>{const[u,w]=at(c.s[m]);g[j?'lineTo':'moveTo'](q[0]+u,q[1]+w)});g.stroke();
    g.globalAlpha=f;g.fillStyle=hot?'#ffdc9e':'#e6edff';for(const m of c.s){const[u,w]=at(m);g.beginPath();g.arc(q[0]+u,q[1]+w,Math.max(.6,2-.34*m[2])*Math.sqrt(size/50),0,7);g.fill()}}
-  return[...q,show]})}
+  return[...q,show]});
+ return{figs,eq}}
 
 function drawYear(){
  const c=calc(day);
  $('date').textContent=`${date(day)}, ${year}`;$('sub').textContent=c.dist.toFixed(1)+' million km from the Sun';$('day').value=day;$('day').setAttribute('aria-valuetext',date(day));
  const a=Math.abs(c.dec),ds=a.toFixed(1);$('lean').textContent=a<2?'Neither pole leans to the Sun':c.dec>0?'North leans toward the Sun':'North leans away from the Sun';
  $('over').textContent=ds==='0.0'?'Sun overhead at the equator':`Sun overhead at ${ds}° ${c.dec>0?'north':'south'}`;
- const f=mod(c.m-c.s)/90,k=Math.round(f),near=k=>ECL.inYear(k,year).find(e=>Math.abs(dayOf(e.utc)-day)<.6),le=near('lunar');$('pname').textContent=Math.abs(f-k)<.14?NAMES[k%4*2]:NAMES[Math.floor(f)*2+1];
- $('plit').textContent=near('solar')?'Solar eclipse today':le?(le.kind==='faint'?'Faint lunar eclipse today':'Lunar eclipse today'):Math.round(50-50*Math.cos(f*90*K))+'% of the face is lit';
+ const f=mod(c.m-c.s)/90,k=Math.round(f),near=k=>ECL.inYear(k,year).find(e=>Math.abs(dayOf(e.utc)-day)<.6),le=near('lunar');$('pname').textContent=le?.kind==='total'?'The Moon looks red':Math.abs(f-k)<.14?NAMES[k%4*2]:NAMES[Math.floor(f)*2+1];
+ $('plit').textContent=near('solar')?'Solar eclipse today':le?`${{total:'Total',partial:'Partial',faint:'Faint'}[le.kind]} lunar eclipse today`:Math.round(50-50*Math.cos(f*90*K))+'% of the face is lit';
  const now=signAt(c.s),mid=signAt(c.s+180);$('signNow').textContent=CON[now].n;$('signMid').textContent=CON[mid].n;
  if(!ok)return;
  const{to,up}=look(),{cam}=main,L=dir(c.s),M=dir(c.m,c.b),P=spotOn(c);
  main.sys.position.copy(P);main.moon.position.copy(M).multiplyScalar(RING);
- const wide=clamp(W*.11,40,76);camera(cam,to,up,Math.min(W/2-wide/2-8,(H/2-wide/2-20)/Math.max(.3,Math.abs(to.z)))/SKY,main.sun.position,1500);for(const k of[...main.ticks.children,...main.marks.children])k.scale.setScalar((U0/U)**.6);
+ const wide=clamp(W*.11,40,76);const rz=up.x*to.y-up.y*to.x;camera(cam,to,up,Math.min((W/2-wide/2-8)/Math.sqrt(1-rz*rz),(H/2-wide/2-20)/Math.max(.3,Math.sqrt(1-up.z*up.z)))/SKY,main.sun.position,1500);for(const k of[...main.ticks.children,...main.marks.children])k.scale.setScalar((U0/U)**.6);
  const inc=5.128*K,no=(c.node-PER)*K;main.ring.quaternion.setFromUnitVectors(Z,V(Math.sin(inc)*Math.sin(no),-Math.sin(inc)*Math.cos(no),Math.cos(inc)));
  orient(main.earth,AX,prime());orient(tilt.big,AX,prime());
  const near1=M.clone().negate();faceEarth(main.moon,near1);faceEarth(phase.pm,near1);
  for(const m of[main.earth,main.moon,tilt.big,phase.pm])m.material.uniforms.L.value.copy(L);
  main.earth.material.uniforms.E.value.copy(to);main.moon.material.uniforms.E.value.copy(to);phase.pm.material.uniforms.E.value.copy(near1);
  MAT.sun.uniforms.E.value.copy(to);MAT.sun.uniforms.t.value=day*.012;
+ // on the day of a lunar eclipse both Moons show it at its deepest: Earth and the Sun are put at their real places around the drawn Moon
+ const e=le&&ECL.at(le,0),ex=L.clone().negate(),ey=Z.clone().cross(ex);
+ for(const[m,at,size]of[[main.moon,main.moon.position.clone().add(P),RM],[phase.pm,V(0,0,0),1]]){const g=m.material.uniforms,k=size/ECL.MOON;g.occ.value.w=0;if(!e)continue;
+  const spot=x=>at.clone().addScaledVector(ex,x*k).addScaledVector(ey,-e.m[1]*k).addScaledVector(Z,-e.m[2]*k),o=spot(-e.m[0]),s=spot(-e.m[0]-e.ds);
+  g.occ.value.set(o.x,o.y,o.z,ECL.EARTH*k);g.sunP.value.set(s.x,s.y,s.z,ECL.SUN*k);g.soft.value=.4;g.red.value=m===main.moon?.85:.2+.65*Math.max(0,(ECL.shade(le,0).inFull-.5)/.5)**2}
  aim(phase.cam,V(0,0,0),near1,Z,10);
  const sx=L.dot(LEAN);$('rays').setAttribute('opacity',Math.abs(sx).toFixed(2));$('rays').setAttribute('transform',sx>0?'translate(200 0) scale(-1 1)':'');
  $('sl').setAttribute('opacity',Math.abs(sx)>.25?1:0);$('sl').setAttribute('x',sx>0?197:3);$('sl').setAttribute('text-anchor',sx>0?'end':'start');
- const signs=drawSigns(cam,to,c.s,wide*U/U0,now,mid);R.main.render(main.S,cam);R.tilt.render(tilt.S,tilt.cam);R.phase.render(phase.S,phase.cam);
+ const{figs,eq}=drawSigns(cam,to,c.s,wide*U/U0,now,mid);R.main.render(main.S,cam);R.tilt.render(tilt.S,tilt.cam);R.phase.render(phase.S,phase.cam);
  // labels. p = [x, y, half its width]. They are left out when outside the picture, on top of a body or another label
  const discs=spots().slice(0,3).map(([,p,q])=>[...scr(p,cam),q*U,p.dot(to)]),[S,E]=discs,out=q=>q[0]<0||q[1]<0||q[0]>W||q[1]>H;
  const away=(p,d,rx,ry)=>Math.hypot(Math.max(Math.abs(p[0]-d[0])-p[2],0)/rx,Math.max(Math.abs(p[1]-d[1])-7,0)/ry)>1,over=p=>!discs.every(d=>away(p,d,d[2]+3,d[2]+3));
  const tip=P.clone().addScaledVector(AX,RE*ROD),n=scr(tip,cam),gap=.3*U0/U;$('n').hidden=out(n)||discs.some(d=>d[3]>tip.dot(to)&&Math.hypot(n[0]-d[0],n[1]-d[1])<d[2]);
- const north=put($('n'),n[0]+(n[0]-E[0])*gap,n[1]+(n[1]-E[1])*gap),low=Math.abs(el)<20;
+ const north=put($('n'),n[0]+(n[0]-E[0])*gap,n[1]+(n[1]-E[1])*gap),low=Math.abs(to.z)<.34;
  const used=$('n').hidden?[]:[north],hit=p=>used.some(u=>Math.abs(u[0]-p[0])<u[2]+p[2]&&Math.abs(u[1]-p[1])<17);
  // dates sit just inside the orbit beside their mark, clear of the Moon's ring, and make way for the line of sight
  const ax=S[0]-E[0],ay=S[1]-E[1],al=Math.hypot(ax,ay)||1,clear=p=>!over(p)&&!hit(p)&&away(p,E,RING*U+3,RING*U*Math.max(.2,Math.abs(to.z))+3);
@@ -341,8 +362,11 @@ function drawYear(){
   return put(h,x,y)};
  main.marks.children.forEach((k,i)=>{const h=$('x'+i);h.hidden=!k.visible||low||out(scr(k.position,cam));if(h.hidden)return;let p=label(h,k.position);if(hit(p))p=put(h,p[0],p[1]+18);h.hidden=!clear(p);if(!h.hidden)used.push(p)});
  for(const i of[0,3,6,9]){const h=$('l'+i),m=main.ticks.children[i].position,q=scr(m,cam);h.hidden=out(q)||low&&Math.abs(q[0]-S[0])<45*U;if(h.hidden)continue;const p=label(h,m);h.hidden=!clear(p);if(!h.hidden)used.push(p)}
+ // the name of the celestial equator goes where no constellation is
+ const en=$('eqName');en.hidden=lev<1;if(!en.hidden){const w=en.offsetWidth/2,z=wide*U/U0/2;let p;for(let f=0;f<360&&!p;f+=10){const[x,y]=along(eq,f+300),q=[x,y+(y>eq[0][1]?13:-13)];if(q[0]>w+4&&q[0]<W-w-4&&!out(q)&&figs.every(d=>Math.abs(d[0]-q[0])>z+w||Math.abs(d[1]-q[1])>z+20))p=q}
+  if(p){p=put(en,...p);en.hidden=hit(p)||over(p);if(!en.hidden)used.push(p)}else en.hidden=true}
  // names of the constellations: first the one behind the Sun and the one up at midnight
- for(const i of[now,mid,...CON.keys()].filter((v,i,a)=>a.indexOf(v)===i)){const h=names[i],[x,y,show]=signs[i];h.classList.toggle('now',i===now);h.classList.toggle('mid',i===mid);h.hidden=show<.5||out([x,y]);if(h.hidden)continue;
+ for(const i of[now,mid,...CON.keys()].filter((v,i,a)=>a.indexOf(v)===i)){const h=names[i],[x,y,show]=figs[i];h.classList.toggle('now',i===now);h.classList.toggle('mid',i===mid);h.hidden=show<.5||out([x,y]);if(h.hidden)continue;
   const p=put(h,x,y+CON[i].low*wide*U/U0+11);h.hidden=hit(p)||over(p);if(!h.hidden)used.push(p)}
 }
 
@@ -455,7 +479,7 @@ function setYear(y,e){set(false);const was=new Date(jan1()+day*DAY),part=day%1;c
 const HASH={year:'orbits',solar:'solar-eclipse',lunar:'lunar-eclipse'};
 const fromHash=()=>{const h=/^#([a-z-]+?)(?:-(\d{4}))?$/.exec(location.hash),m=h&&Object.keys(HASH).find(k=>HASH[k]===h[1]);return m?{mode:m,year:h[2]?clamp(+h[2],FIRST,LAST):null}:null};
 const link=quiet=>{const h=`#${HASH[mode]}-${year}`;try{quiet?location.replace(h):location.hash=h}catch(x){}};
-function go(m){views[kind()]=[el,az];set(false);mode=m;[el,az]=views[kind()];scl=0;sync();$('app').dataset.mode=m;
+function go(m){settle();views[kind()]=[el,az];set(false);mode=m;[el,az]=views[kind()];scl=0;sync();$('app').dataset.mode=m;
  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.go===m);
  if(m==='year'){$('t1').textContent="Earth's tilt, from the side";$('t2').textContent='Moon, seen from Earth';$('note').textContent=HINT;
   $('stage').setAttribute('aria-label',"Earth on its elliptical orbit around the Sun, with the Moon circling Earth and Earth's axis marked N at the top, inside a ring of constellations");$('tilt').setAttribute('aria-label','Close-up of Earth');$('phase').setAttribute('aria-label',"The Moon's current phase")}
@@ -474,14 +498,17 @@ function bind(){
  $('play').onclick=()=>{if(!on){if(mode==='year'){if(day>=len-.1)day=0;$('note').textContent=''}else if(fresh||t>=ev().half-.01)t=-ev().half}set(!on)};
  $('day').oninput=e=>{set(false);day=+e.target.value;$('note').textContent='';draw()};
  $('time').oninput=e=>{set(false);t=+e.target.value;fresh=false;draw()};
- $('view').oninput=e=>{el=+e.target.value;if(mode!=='year'&&!turned)az=VIEW.ecl[1]*Math.min(1,(90-Math.abs(el))/(90-VIEW.ecl[0]));sync();draw()};
- $('reset').onclick=()=>{turned=false;scl=0;[el,az]=VIEW[kind()];sync();draw()};
+ $('view').oninput=e=>{settle();el=+e.target.value;if(mode!=='year'&&!turned)az=VIEW.ecl[1]*Math.min(1,(90-Math.abs(el))/(90-VIEW.ecl[0]));sync();draw()};
+ $('reset').onclick=()=>{settle();turned=false;scl=0;[el,az]=home();sync();draw()};
+ // a plane keeps the side you are looking from, unless you have not turned the view or press it again
+ const level=v=>{settle();az=mod(az+180)-180;const own=home().some((q,i)=>q!==[el,az][i]),same=v===plane;plane=v;showPlane();glide([v==='sky'?1:0,...(own&&!same?[el,az]:home())])};
+ $('p1').onclick=()=>level('orbit');$('p2').onclick=()=>level('sky');showPlane();
  const sh=v=>{ecc=v?.0167:OVAL;$('s1').setAttribute('aria-pressed',!v);$('s2').setAttribute('aria-pressed',v);$('note').textContent=v?'The real orbit is almost a perfect circle, with the Sun slightly off-centre.':'The ellipse is stretched here so that you can see its shape.';if(ok)shape();draw()};
  $('s1').onclick=()=>sh(false);$('s2').onclick=()=>sh(true);
  // one finger or the mouse turns the picture; two fingers zoom and move it
  const g=$('stage'),pts=new Map();let two=false,was=1;
  const spot=e=>{const q=g.getBoundingClientRect();return[e.clientX-q.left,e.clientY-q.top]},pair=()=>{const[a,b]=[...pts.values()];return[[(a[0]+b[0])/2,(a[1]+b[1])/2],Math.max(24,Math.hypot(a[0]-b[0],a[1]-b[1]))]};
- g.onpointerdown=e=>{if(e.isPrimary)pts.clear();if(e.button||pts.size>1)return;pts.set(e.pointerId,spot(e));two=pts.size>1;try{g.setPointerCapture(e.pointerId)}catch(x){}g.classList.add('drag')};
+ g.onpointerdown=e=>{settle();if(e.isPrimary)pts.clear();if(e.button||pts.size>1)return;pts.set(e.pointerId,spot(e));two=pts.size>1;try{g.setPointerCapture(e.pointerId)}catch(x){}g.classList.add('drag')};
  g.onpointermove=e=>{const p=pts.get(e.pointerId),q=spot(e);if(!p)return;
   if(pts.size>1){const[m,d]=pair();pts.set(e.pointerId,q);const[n,f]=pair();zoomTo(U*f/d,m,n)}
   else{pts.set(e.pointerId,q);if(!two)turn((p[0]-q[0])*200/W,(q[1]-p[1])*200/W)}}; // after a pinch, a finger left on the screen does not turn it
@@ -489,7 +516,7 @@ function bind(){
  // trackpad pinch and Ctrl + scroll (Safari on a Mac sends its own pinch events)
  g.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoomTo(U*Math.exp(clamp(-e.deltaY*(e.deltaMode?16:1)*.014,-.3,.3)),spot(e))},{passive:false});
  g.addEventListener('gesturestart',e=>{e.preventDefault();was=1});g.addEventListener('gesturechange',e=>{e.preventDefault();if(pts.size)return;zoomTo(U*e.scale/was,spot(e));was=e.scale});
- g.onkeydown=e=>{const d={ArrowLeft:[6,0],ArrowRight:[-6,0],ArrowUp:[0,-6],ArrowDown:[0,6]}[e.key],z={'+':1.25,'=':1.25,'-':.8}[e.key];if(e.ctrlKey||e.metaKey||e.altKey||!d&&!z)return;e.preventDefault();d?turn(...d):zoomTo(U*z,[W/2,H/2])};
+ g.onkeydown=e=>{const d={ArrowLeft:[6,0],ArrowRight:[-6,0],ArrowUp:[0,-6],ArrowDown:[0,6]}[e.key],z={'+':1.25,'=':1.25,'-':.8}[e.key];if(e.ctrlKey||e.metaKey||e.altKey||!d&&!z)return;e.preventDefault();settle();d?turn(...d):zoomTo(U*z,[W/2,H/2])};
  for(const b of $('jumps').children)b.onclick=()=>{set(false);
   if(b.dataset.s){day=ECL.seasons(year)[b.dataset.s];$('note').textContent=TXT[b.dataset.s]}
   else{const full=+b.dataset.m,ms=ECL.nextMoon(full,msOf(day)+DAY/2),y=ms&&clock(ms).year;
@@ -497,7 +524,7 @@ function bind(){
   draw()};
 }
 function start(s){s=s||{};const h=fromHash(),find=k=>s.sel&&ECL.inYear(k,year).find(e=>e.utc===s.sel[k]);
- if(s.day!=null){day=s.day;ecc=s.ecc>.1?OVAL:.0167;views.year=s.views?.year??[s.el,s.az];views.ecl=s.views?.ecl??views.ecl;$('s1').setAttribute('aria-pressed',ecc>.1);$('s2').setAttribute('aria-pressed',ecc<.1)}
+ if(s.plane==='sky'){plane='sky';lev=1}if(s.day!=null){day=s.day;ecc=s.ecc>.1?OVAL:.0167;views.year=s.views?.year??[s.el,s.az];views.ecl=s.views?.ecl??views.ecl;$('s1').setAttribute('aria-pressed',ecc>.1);$('s2').setAttribute('aria-pressed',ecc<.1)}
  calendar(h?.year||s.year||year);day=Math.min(day,len-.05);mine=s.mine||'';for(const k of['solar','lunar'])sel[k]=find(k)||ECL.top(k,year);
  [el,az]=views.year;sync();
  try{build();shape();size();const ro=new ResizeObserver(()=>{size();draw();drawMonths()});ro.observe($('stage'));ro.observe($('tilt').parentNode)}

@@ -32,7 +32,7 @@ function story(e){let s;
  else{const{inFull:f,inPart:p}=shade(e,0),when=i=>span(e.utc-e.sd[i]*36e5,e.utc+e.sd[i]*36e5),pc=f<.01?'less than 1%':Math.round(f*100)+'%';
   s=e.kind==='total'?`The whole Moon passes through Earth’s full shadow. It turns copper red because the only sunlight that reaches it has been bent through Earth’s air. It is fully in shadow from ${when(2)}.`
    :e.kind==='partial'?(f>.9?`Almost the whole Moon, ${pc} of its face, goes into Earth’s full shadow.`:f<.1?`Only a small part of the Moon, ${pc} of its face, goes into Earth’s full shadow, so the bite is tiny.`:`At most ${pc} of the Moon’s face goes into Earth’s full shadow, so it looks as if a bite has been taken out.`)+` This lasts from ${when(1)}.`
-   :p>.85?'The Moon passes only through Earth’s partial shadow, so it just looks a little dull on one side.':p>.1?'Only part of the Moon passes through Earth’s partial shadow, so it barely dims.':'The Moon only brushes the outer edge of Earth’s partial shadow. Nobody could tell by eye.';
+   :p>.85?'The Moon passes only through Earth’s partial shadow, so it does not turn red. It just looks a little dull on one side.':p>.1?'Only part of the Moon passes through Earth’s partial shadow, so it barely dims and does not turn red.':'The Moon only brushes the outer edge of Earth’s partial shadow. Nobody could tell by eye.';
   s+=' '+(e.india===1?(e.kind==='faint'?'It is night in India then.':'All of India can see it.'):e.india||'It is daytime in India, so the Moon is not up.')}
  return`${e.type}, at ${e.group==='solar'?'new':'full'} moon. ${s}`}
 
