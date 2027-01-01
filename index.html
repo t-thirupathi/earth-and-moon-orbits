@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Earth and Moon orbits</title>
+<meta name="description" content="See how Earth orbits the Sun and the Moon orbits Earth in 3D, with real dates, seasons, Moon phases and every solar and lunar eclipse from 2020 to 2040.">
+<link rel="canonical" href="https://t-thirupathi.github.io/earth-and-moon-orbits/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t-thirupathi.github.io/earth-and-moon-orbits/">
+<meta property="og:title" content="Earth and Moon orbits">
+<meta property="og:description" content="See how Earth orbits the Sun and the Moon orbits Earth in 3D, with real dates, seasons, Moon phases and every solar and lunar eclipse from 2020 to 2040.">
+<meta name="theme-color" content="#04060b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='14' cy='18' r='11' fill='%233f78b4'/%3E%3Cpath d='M14 7a11 11 0 0 1 0 22z' fill='%230c2c4d'/%3E%3Ccircle cx='27' cy='6' r='4' fill='%23d8dbe0'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600&display=swap">
+<style>
+:root{--bg:#04060b;--ink:#eef2f8;--dim:#a9b4c6;--line:#2a3344;--btn:#131a27;--axis:#ff6b3d;--sun:#ffb845;--sky:#8fc7ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;font-weight:600;margin:0;text-wrap:balance}
+button,select{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover,select:hover{border-color:var(--sky)}button[aria-pressed=true]{background:var(--ink);color:#0a0e16;border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sky);background:none}
+.num{font-variant-numeric:tabular-nums}
+/* yr: orbit view only. ec: both eclipse views. so, lu: solar or lunar eclipse only */
+[data-mode=year] .ec,[data-mode=year] .so,[data-mode=year] .lu,[data-mode=solar] .yr,[data-mode=lunar] .yr,[data-mode=solar] .lu,[data-mode=lunar] .so{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main id="app" data-mode="year">
+<style>
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px 24px;margin-bottom:16px}
+.nav{display:flex;flex-wrap:wrap;gap:10px 20px}.tabs{display:flex;gap:8px}.tabs button{flex:1 0 auto}
+.years{display:flex;gap:8px;align-items:center}.years label{color:var(--dim)}.years button{width:44px;padding:0;font-size:22px;line-height:1}.years select{min-width:92px;font-size:17px;font-weight:600}
+button:disabled{opacity:.35;cursor:default;border-color:var(--line)}
+@media(max-width:600px){.nav,.tabs,.years{width:100%}.years select{flex:1}}@media(max-width:400px){.tabs{gap:6px}.tabs button{padding:8px}}
+</style>
+<div class="top"><h1>Earth and Moon orbits</h1>
+<div class="nav"><div class="tabs" id="tabs"><button data-go="year" aria-pressed="true">Orbits</button><button data-go="solar" aria-pressed="false">Solar eclipse</button><button data-go="lunar" aria-pressed="false">Lunar eclipse</button></div>
+<div class="years"><label for="year">Year</label><button id="y0" aria-label="Previous year">‹</button><select id="year" class="num"></select><button id="y1" aria-label="Next year">›</button></div></div></div>
+<style>
+.cols{display:grid;gap:20px 28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.read{display:flex;justify-content:space-between;align-items:baseline;gap:0 12px;flex-wrap:wrap}
+.read b{font-size:clamp(21px,6vw,26px);font-weight:600;line-height:1.2}.read span{color:var(--dim)}[data-mode=solar] .read,[data-mode=lunar] .read{display:grid}
+#stage{position:relative;aspect-ratio:11/10;max-height:680px;width:100%;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+[data-mode=solar] #stage,[data-mode=lunar] #stage{aspect-ratio:8/5}
+@media(max-width:600px){[data-mode=solar] #stage,[data-mode=lunar] #stage{aspect-ratio:5/4}}
+#stage.drag{cursor:grabbing}#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#eef2f8;stroke-opacity:.7}
+#stage i{position:absolute;left:0;top:0;font-style:normal;font-size:14px;color:var(--dim);white-space:nowrap;pointer-events:none;text-shadow:0 0 4px #000,0 0 4px #000}
+#stage i.n{font-size:17px;font-weight:600;color:#fff}#stage i.hot{color:var(--sun)}#stage i.ec{color:var(--ink)}#stage i[hidden]{display:none}
+.row{display:flex;gap:12px;align-items:center}.row label,.row span{flex:none;color:var(--dim)}
+#play{width:88px}.row button{flex:none}.hint{color:var(--dim);font-size:14px;margin:4px 0 0}
+.shape{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:8px;margin-top:8px}.chips button{padding:6px 2px;font-size:15px;line-height:1.3;white-space:nowrap}.chips b{display:block;font-weight:600}#events{margin-top:16px}
+#totals{grid-template-columns:1fr 1fr}#totals button{background:none}#totals [hidden]{display:block;visibility:hidden}
+#enote{margin:12px 0 0;max-width:68ch;font-size:17px}.src{color:var(--dim);font-size:14px;margin:8px 0 0}
+</style>
+<div class="cols"><section aria-label="Main picture">
+<div class="read num"><b id="date"></b><span id="sub"></span></div>
+<div id="stage" role="img" aria-label="Earth on its elliptical orbit around the Sun, with the Moon circling Earth and Earth's axis marked N at the top"><canvas id="stars"></canvas><canvas id="main"></canvas>
+<i class="yr" id="l0">Jan 1</i><i class="yr" id="l3">Apr 1</i><i class="yr" id="l6">Jul 1</i><i class="yr" id="l9">Oct 1</i><i class="yr hot" id="x0"></i><i class="yr hot" id="x1"></i><i class="yr hot" id="x2"></i><i class="yr hot" id="x3"></i><i id="n" class="n yr">N</i>
+<svg class="ec" id="lead" aria-hidden="true"><path id="d1"/><path id="d2"/></svg><i class="ec" id="eSun">Sun</i><i class="ec" id="eEarth">Earth</i><i class="ec" id="eMoon">Moon</i><i class="ec" id="eFull">Full shadow</i><i class="ec" id="ePart">Partial shadow</i></div>
+<div class="row"><button id="play">Play</button><input class="yr" type="range" id="day" min="0" max="364.95" step="0.05" value="0" aria-label="Date"><input class="ec" type="range" id="time" min="-3" max="3" step="0.01" value="0" aria-label="Time during the eclipse"></div>
+<div class="row"><label for="view">View from</label><span>side</span><input type="range" id="view" min="5" max="90" step="1" value="42"><span>above</span><button id="reset">Reset</button></div>
+<div class="shape yr"><button id="s1" aria-pressed="true">Stretched ellipse</button><button id="s2" aria-pressed="false">True shape</button></div>
+<p class="hint yr">Orange marks the solar eclipses of the year. Drag the picture to turn it. Sizes and distances are not to scale, and Earth's daily spin is slowed down.</p>
+<p class="hint ec">Dark cone: full shadow (umbra). Fainter cone: partial shadow (penumbra). Drag the picture to turn it. It is not to scale, but the two close-ups are.</p>
+<div class="ec chips" id="events" role="group"></div>
+<div class="ec chips" id="totals"><button id="e0"><b></b>previous total</button><button id="e1"><b></b>next total</button></div>
+<p class="ec" id="enote" aria-live="polite"></p>
+<p class="src so">Never look at the Sun without proper eclipse glasses or a solar filter.</p>
+</section>
+<style>
+.side{display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+@media(min-width:900px){.side{grid-template-columns:minmax(0,1fr)}}
+.inset{position:relative;aspect-ratio:1;width:100%;max-width:300px;margin:0 auto}
+.inset canvas,.inset svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#down{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px}#down[hidden]{display:none}
+.side h2,.why h2{font-size:16px;font-weight:600;margin:0;color:var(--dim)}
+.side p{margin:0;font-size:17px;font-weight:600;line-height:1.3}.side p+p{font-size:15px;font-weight:400;color:var(--dim);margin-top:2px}
+.side label{display:block;color:var(--dim);font-size:14px;margin-bottom:8px}.side select{width:100%;padding:8px 10px;margin-top:2px;font-size:16px}
+svg text{font:600 13px "Hanken Grotesk",system-ui,sans-serif;fill:var(--ink)}
+</style>
+<section class="side" aria-label="Close-ups"><div><h2 id="t1">Earth's tilt, from the side</h2>
+<div class="inset"><canvas id="tilt" role="img" aria-label="Close-up of Earth"></canvas>
+<svg class="yr" viewBox="0 0 200 200" role="img" aria-label="Earth's axis leans 23.4 degrees from upright, with N at the top">
+<line x1="100" y1="50" x2="100" y2="14" stroke="#a9b4c6" stroke-dasharray="3 3"/><path d="M100 32A72 72 0 0 1 128.6 37.9" fill="none" stroke="#eef2f8"/>
+<text x="141" y="48">23.4°</text><text x="138" y="22" text-anchor="middle" style="font-size:17px">N</text>
+<g id="rays" stroke="#ffb845" stroke-width="2" fill="none" stroke-linecap="round"><path d="M6 86H32M26 81l6 5-6 5M6 104H32M26 99l6 5-6 5M6 122H32M26 117l6 5-6 5"/></g><text id="sl" y="156">Sunlight</text></svg>
+<svg class="lu" viewBox="0 0 200 200" aria-hidden="true"><path id="track" fill="none" stroke="#eef2f8" stroke-opacity=".55" stroke-dasharray="2 4"/></svg></div>
+<p id="lean"></p><p id="over"></p></div>
+<div><h2 id="t2">Moon, seen from Earth</h2><div class="inset"><canvas id="phase" role="img" aria-label="The Moon's current phase"></canvas><span class="so" id="down" hidden>Below the horizon</span></div>
+<label class="so">Seen from<select id="place"></select></label><p id="pname"></p><p id="plit"></p></div></section></div>
+<style>
+.jumps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:24px}
+#eclipses{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:8px;margin-top:8px}#eclipses button{padding:6px 2px;font-size:15px;line-height:1.3;white-space:nowrap}#eclipses b{display:block;font-weight:600}
+#note{min-height:52px;margin:12px 0 0;max-width:68ch;font-size:17px}
+.why{margin-top:28px}.why p{max-width:68ch;margin:4px 0 12px}.why svg{display:block;width:100%}footer{margin-top:24px}
+</style>
+<div class="jumps yr" id="jumps"><button data-s="0"></button><button data-s="1"></button><button data-s="2"></button><button data-s="3"></button><button data-s="4"></button><button data-s="5"></button><button data-m="0">Next new moon</button><button data-m="1">Next full moon</button></div>
+<div class="yr" id="eclipses" role="group" aria-label="Eclipses of 2027"></div>
+<p id="note" class="yr" aria-live="polite">Pick a date above to see what is special about it.</p>
+<section class="why ec"><h2>Why not every month?</h2><p id="whyText"></p><svg id="months" role="img"></svg></section>
+<footer><p class="src">Dates and times are in India time. Earth map: NASA Blue Marble. Moon map: NASA Lunar Reconnaissance Orbiter. The Sun is computer-generated. Eclipse positions: Astronomy Engine.</p></footer>
+</main>
+<script src="three.min.js"></script>
+<script src="textures.js"></script>
+<script src="years.js"></script>
+<script src="eclipses.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),K=Math.PI/180,V=(x,y,z)=>new THREE.Vector3(x,y,z),mod=x=>((x%360)+360)%360;
+
+// --- the chosen year: its length in days, its first day counted from 2000, and the day each month starts on ---
+const{FIRST,LAST,clock}=ECL,DAY=864e5,IST=198e5;let year,len,N0,STARTS,day=0;
+const jan1=()=>Date.UTC(year,0,1),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function calendar(y){year=clamp(y,FIRST,LAST);len=(Date.UTC(year+1,0,1)-jan1())/DAY;N0=(jan1()-IST-Date.UTC(2000,0,1,12))/DAY;STARTS=[...Array(12)].map((_,i)=>(Date.UTC(year,i,1)-jan1())/DAY)}
+const msOf=d=>jan1()-IST+d*DAY,dayOf=ms=>(ms+IST-jan1())/DAY,date=d=>clock(msOf(Math.min(d,len-.01))).short;
+calendar(new Date().getFullYear());
+
+// --- Sun and Moon positions for the orbit view (short series, good to about an hour) ---
+const OB=23.436*K;
+function calc(d){const n=N0+d,g=(357.528+.9856003*n)*K,L=280.46+.9856474*n,s=L+1.915*Math.sin(g)+.02*Math.sin(2*g),
+ p=(134.963+13.064993*n)*K,D=(297.85+12.190749*n)*K,F=(93.272+13.22935*n)*K;
+ return{s,m:218.316+13.176396*n+6.289*Math.sin(p)+1.274*Math.sin(2*D-p)+.658*Math.sin(2*D)+.214*Math.sin(2*p)-.186*Math.sin(g)-.114*Math.sin(2*F),
+ b:5.128*Math.sin(F),node:125.045-.0529538*n,dist:149.598*(1.00014-.01671*Math.cos(g)-.00014*Math.cos(2*g)),dec:Math.asin(Math.sin(OB)*Math.sin(s*K))/K}}
+const PER=103.4; // direction of Earth's closest point; it sits on the +x side of the scene
+const dir=(lon,lat=0)=>V(Math.cos(lat*K)*Math.cos((lon-PER)*K),Math.cos(lat*K)*Math.sin((lon-PER)*K),Math.sin(lat*K));
+
+const A=112,RING=36,RE=18,RM=7,RS=21;
+let Z,AX,LEAN,FACE; // north of the orbit, north end of Earth's axis, the way it leans, viewer direction of the tilt close-up
+let mode='year',el=42,az=0,ecc=.4,spin=0,on=false,last=0,ok=true;
+const VIEW={year:[42,0],ecl:[27,-42]},views={year:[...VIEW.year],ecl:[...VIEW.ecl]},kind=()=>mode==='year'?'year':'ecl';
+// eclipse state: chosen event in each view, hours from greatest eclipse, and the viewing place
+const sel={solar:ECL.top('solar',year),lunar:ECL.top('lunar',year)},ev=()=>sel[mode];
+const DIST={total:3.1,mixed:3.29,ring:3.5,partial:3.1}; // drawn Moon distance: far enough in a ring eclipse for the dark cone to end before Earth
+let turned=false,t=0,fresh=true,place='',mine='',deep={t:0,cov:0}; // mine: the city the viewer picked, kept while it can see the eclipse
+const spotOf=()=>ECL.places[place]||ev().see.slice(1);
+
+// --- materials ---
+// vis(): how much of the Sun a point can see past a round body. x: share of the Sun in view,
+// y: depth inside the full shadow, z and w: distance to the edges of the full and partial shadow
+const VIS=`const float PI=3.14159265;
+ vec4 vis(vec3 p,vec4 s,vec4 b){vec3 a=s.xyz-p,c=b.xyz-p;float da=length(a),db=length(c);
+ if(dot(a,c)<=0.||db>=da)return vec4(1.,0.,9.,9.);
+ float A=asin(min(s.w/da,1.)),B=asin(min(b.w/db,1.)),d=atan(length(cross(a,c)),dot(a,c));
+ vec4 o=vec4(1.,clamp((B-A-d)/max(B-A,1e-6),0.,1.),d-abs(B-A),d-A-B);
+ if(d>=A+B)return o;if(d<=B-A){o.x=0.;return o;}if(d<=A-B){o.x=1.-B*B/(A*A);return o;}
+ float x=(d*d+A*A-B*B)/(2.*d);
+ o.x=1.-(A*A*acos(clamp(x/A,-1.,1.))+B*B*acos(clamp((d-x)/B,-1.,1.))-d*sqrt(max(A*A-x*x,0.)))/(PI*A*A);return o;}
+ float edge(float g){float f=fwidth(g);return f>.15||g>5.?0.:1.-smoothstep(.5,1.5,abs(g)/max(f,1e-9));}`;
+const NOISE=`float h(vec3 q){q=fract(q*vec3(.1031,.1137,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x*1.3+q.y)*q.z);}
+ float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float fb(vec3 q){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*ns(q);q=q*2.07+3.1;a*=.5;}return s;}`;
+const WORLD='varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}';
+const v4=(x=0,y=0,z=0,r=0)=>({value:{x,y,z,w:r,isVector4:true}});
+let MAT;
+const tex=s=>{const i=new Image(),t=new THREE.Texture(i);t.anisotropy=8;i.onload=()=>{t.needsUpdate=true;draw()};i.src=s;return t};
+const ball=(map,o)=>new THREE.ShaderMaterial({uniforms:{map:{value:map},L:{value:V(1,0,0)},E:{value:V(0,0,1)},amb:{value:o.amb},gain:{value:o.gain},air:{value:o.air},red:{value:0},soft:{value:1},sunP:{value:new THREE.Vector4()},occ:{value:new THREE.Vector4()}},
+ vertexShader:'varying vec2 u;varying vec3 n,w;void main(){u=uv;n=mat3(modelMatrix)*normal;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+ extensions:{derivatives:true},fragmentShader:VIS+`uniform sampler2D map;uniform vec3 L,E;uniform vec4 sunP,occ;uniform float amb,gain,air,red,soft;varying vec2 u;varying vec3 n,w;
+ void main(){vec3 N=normalize(n);float d=dot(N,L),r=1.-max(dot(N,E),0.),sh=gain*pow(max(d,0.),.7);vec3 m=pow(texture2D(map,u).rgb,vec3(.85));
+ vec4 s=occ.w>0.?vis(w,sunP,occ):vec4(1.,0.,9.,9.);
+ vec3 c=m*(amb+sh*pow(s.x,soft))+m*sh*red*smoothstep(.12,0.,s.x)*mix(vec3(1.1,.64,.44),vec3(.68,.2,.075),smoothstep(0.,.75,s.y));
+ c+=air*vec3(.3,.58,1.)*pow(r,2.6)*(.12+smoothstep(-.15,.5,d)*s.x);gl_FragColor=vec4(c,1.);}`});
+const materials=()=>({
+ sun:new THREE.ShaderMaterial({uniforms:{t:{value:0},E:{value:V(0,0,1)}},
+ vertexShader:'varying vec3 p,n;void main(){p=position;n=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:NOISE+`uniform float t;uniform vec3 E;varying vec3 p,n;
+ void main(){vec3 q=normalize(p)+20.;float w=fb(q*3.+t),g=fb(q*9.+w*2.5+t*2.),f=fb(q*26.+g);
+ float m=max(dot(normalize(n),E),0.),hot=smoothstep(.5,.72,w)*smoothstep(.42,.62,g),spot=smoothstep(.285,.235,w)*smoothstep(.5,.4,g);
+ vec3 c=mix(vec3(.93,.36,.04),vec3(1.,.74,.22),.25+.9*(g*.6+f*.5)-.1);c=mix(c,vec3(1.,.96,.74),hot*.75);c*=1.-.6*spot;c*=.5+.62*pow(m,.55);gl_FragColor=vec4(c,1.);}`}),
+ // sunlight as if it lit thin dust, so that the shadows show up as dark cones
+ fog:new THREE.ShaderMaterial({uniforms:{sunP:{value:new THREE.Vector4()},moonP:{value:new THREE.Vector4()},earthP:{value:new THREE.Vector4()},ax:{value:V(1,0,0)},E:{value:V(0,0,1)},len:{value:14},lm:{value:1},dim:{value:1}},
+ transparent:true,premultipliedAlpha:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,extensions:{derivatives:true},vertexShader:WORLD,
+ fragmentShader:VIS+`uniform vec4 sunP,moonP,earthP;uniform vec3 ax,E;uniform float len,lm,dim;varying vec3 w;
+ float off(vec4 b){return smoothstep(b.w*.97,b.w,length(cross(w-b.xyz,E)));}
+ void main(){vec3 r=w-sunP.xyz;float s=dot(r,ax),h=length(r-s*ax);vec4 a=vis(w,sunP,moonP),b=vis(w,sunP,earthP);
+ float end=smoothstep(len,len-3.,s),side=exp(-pow(h/2.1,2.)),lit=a.x*b.x;
+ vec3 c=vec3(1.,.72,.4)*.34*side*lit*smoothstep(0.,1.5,s)*off(sunP)*off(moonP)*off(earthP);
+ float full=mix(edge(b.z),edge(a.z)*step(.02,b.x),lm),part=mix(edge(b.w),edge(a.w)*step(.02,b.x),lm);
+ c+=vec3(1.,.82,.55)*.45*full+vec3(.75,.8,.9)*.22*part;c*=end*dim;gl_FragColor=vec4(c,c.r);}`}),
+ // cross-section of Earth's shadow at the Moon's distance
+ board:new THREE.ShaderMaterial({uniforms:{sunP:{value:new THREE.Vector4()},occ:{value:new THREE.Vector4()}},transparent:true,extensions:{derivatives:true},vertexShader:WORLD,
+ fragmentShader:VIS+`uniform vec4 sunP,occ;varying vec3 w;void main(){vec4 s=vis(w,sunP,occ);float e=edge(s.z),p=edge(s.w);
+ vec3 c=s.x<=0.?mix(vec3(.40,.12,.06),vec3(.24,.05,.02),s.y):mix(vec3(.10,.10,.13),vec3(.20,.21,.27),s.x);
+ c=mix(c,vec3(.95,.55,.4),e*.8);c=mix(c,vec3(.66,.7,.8),p*.7);gl_FragColor=vec4(c,max(step(s.x,.9999),p));}`}),
+ // the Sun being covered, in Sun radii from its centre
+ sky:new THREE.ShaderMaterial({uniforms:{off:{value:new THREE.Vector2()},q:{value:1},cov:{value:0},up:{value:1}},extensions:{derivatives:true},
+ vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:NOISE+`uniform vec2 off;uniform float q,cov,up;varying vec2 v;
+ void main(){float r=length(v),px=fwidth(r),m=length(v-off)-q,out1=smoothstep(-px,px,r-1.),clear=smoothstep(-px,px,m),mu=sqrt(max(1.-r*r,0.)),tot=smoothstep(.985,1.,cov);
+ vec3 c=mix(vec3(.93,.36,.05),vec3(1.,.82,.42),pow(mu,.6))*(.93+.14*fb(vec3(v*9.,2.)))*(1.-out1);
+ c+=vec3(1.,.5,.16)*out1*exp(-(r-1.)*5.)*.5*sqrt(max(1.-cov,0.));
+ vec2 a=v/max(r,.001);float R=max(r,1.),st=fb(vec3(a*3.2,R*.35)),ry=fb(vec3(a*11.,R*.2));
+ c+=tot*out1*vec3(.84,.91,1.)*(.95*pow(R,-7.)+.66*pow(R,-2.6)*smoothstep(.2,.75,st)*(.55+.9*ry))*smoothstep(2.25,1.3,r);
+ c+=tot*out1*vec3(1.,.2,.32)*smoothstep(1.05,1.,r)*.8;
+ c*=clear;
+ float fl=smoothstep(.93,.998,cov)*(1.-smoothstep(.9996,1.,cov));
+ c+=fl*vec3(1.,.95,.85)*exp(-length(v+normalize(off+1e-5))*6.)*1.8*smoothstep(2.25,1.5,r);c*=up;gl_FragColor=vec4(c,clamp(max(c.r,c.b),0.,1.));}`})});
+let geo,te,tm;
+const flat=c=>new THREE.MeshBasicMaterial({color:c});
+// orient a globe: 'pole' is its north, 'prime' is where longitude 0 points
+const orient=(m,pole,prime)=>m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(prime,pole,prime.clone().cross(pole)));
+const faceEarth=(m,near)=>orient(m,Z.clone().addScaledVector(near,-Z.dot(near)).normalize(),near); // the Moon always shows Earth the same side
+const prime=()=>FACE.clone().applyAxisAngle(AX,-(78*K)+spin);
+const mesh=(m,r=1)=>{const o=new THREE.Mesh(geo,m);o.scale.setScalar(r);return o};
+function axis(R,k,w){const m=new THREE.Mesh(new THREE.CylinderGeometry(w,w,R*k*2,12),flat(0xff6b3d));m.quaternion.setFromUnitVectors(V(0,1,0),AX);return m}
+function setup(id){const r=new THREE.WebGLRenderer({canvas:$(id),antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));return r}
+
+let R,main,tilt,phase,X;
+function build(){
+ Z=V(0,0,1);AX=dir(90).multiplyScalar(Math.sin(OB)).addScaledVector(Z,Math.cos(OB));LEAN=dir(90);FACE=LEAN.clone().cross(Z);
+ geo=new THREE.SphereGeometry(1,96,64);MAT=materials();
+ te=tex(TEX.earth);tm=tex(TEX.moon);R={main:setup('main'),tilt:setup('tilt'),phase:setup('phase')};
+ const S=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,1,4000),sys=new THREE.Group(),sun=mesh(MAT.sun,RS);
+ const gc=document.createElement('canvas');gc.width=gc.height=256;const x=gc.getContext('2d'),gr=x.createRadialGradient(128,128,40,128,128,128);
+ [[0,'rgba(255,190,90,.95)'],[.12,'rgba(255,160,60,.5)'],[.4,'rgba(255,120,30,.16)'],[1,'rgba(255,90,10,0)']].forEach(s=>gr.addColorStop(...s));x.fillStyle=gr;x.fillRect(0,0,256,256);
+ const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));glow.scale.setScalar(RS*5.2);
+ const earth=mesh(ball(te,{amb:.1,gain:1.75,air:.75}),RE),moon=mesh(ball(tm,{amb:.1,gain:1.45,air:0}),RM);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(RING,.28,8,128),flat(0x8b97ab));
+ sys.add(earth,moon,ring,axis(RE,1.75,.75));
+ const dots=(n,r,c)=>{const g=new THREE.Group();for(let i=0;i<n;i++)g.add(new THREE.Mesh(new THREE.SphereGeometry(r,12,8),flat(c)));return g};
+ const ticks=dots(12,1.5,0x8fc7ff),marks=dots(4,2.3,0xffb845);
+ const orbit=new THREE.Mesh(new THREE.BufferGeometry(),flat(0x4f86bd));S.add(sun,glow,sys,ticks,marks,orbit);
+ main={S,cam,sys,sun,glow,earth,moon,ring,ticks,marks,orbit};
+ const T=new THREE.Scene(),tc=new THREE.OrthographicCamera(-100,100,104,-96,1,2000),big=mesh(ball(te,{amb:.13,gain:1.75,air:.8}),52);
+ const eq=new THREE.Mesh(new THREE.TorusGeometry(52.3,.35,6,128),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));eq.quaternion.setFromUnitVectors(Z,AX);
+ tc.position.copy(FACE).multiplyScalar(600);tc.up.copy(Z);tc.lookAt(0,0,0);T.add(big,eq,axis(52,1.55,1.3));big.material.uniforms.E.value.copy(FACE);tilt={S:T,cam:tc,big};
+ const P=new THREE.Scene(),pc=new THREE.OrthographicCamera(-1.35,1.35,1.35,-1.35,.1,100),pm=mesh(ball(tm,{amb:.035,gain:1.4,air:0}));P.add(pm);phase={S:P,cam:pc,pm};
+}
+// eclipse scenes, made the first time they are needed
+function buildEclipses(){
+ const box=(h,n,f)=>new THREE.OrthographicCamera(-h,h,h,-h,n,f),scene=(...o)=>{const s=new THREE.Scene();s.add(...o);return s};
+ // big picture: distances are squeezed, and Earth's radius is 1
+ const sun=mesh(MAT.sun),glow=new THREE.Sprite(main.glow.material),earth=mesh(ball(te,{amb:.1,gain:1.75,air:.75})),moon=mesh(ball(tm,{amb:.12,gain:1.45,air:0}),.33),
+ ring=new THREE.Mesh(new THREE.TorusGeometry(1,.0042,6,180),flat(0x6f7b8f)),fog=new THREE.Mesh(new THREE.PlaneGeometry(1,1),MAT.fog);
+ // real scale: the Moon's shadow on the globe, seen from the Sun
+ const globe=mesh(ball(te,{amb:.05,gain:1.75,air:.8})),pin=new THREE.Mesh(new THREE.TorusGeometry(.046,.007,10,40),flat(0xffffff)),path=new THREE.Mesh(new THREE.BufferGeometry(),flat(0xff6b3d));globe.add(pin,path);
+ // real scale: Earth's shadow and the Moon, seen from Earth
+ const board=new THREE.Mesh(new THREE.PlaneGeometry(4,4),MAT.board),m1=mesh(ball(tm,{amb:.03,gain:1.4,air:0}),ECL.MOON),m2=mesh(ball(tm,{amb:.03,gain:1.4,air:0}),ECL.MOON);board.rotation.y=-Math.PI/2;
+ const sky=new THREE.Mesh(new THREE.PlaneGeometry(6,6),MAT.sky),skyCam=box(2.3,.1,10);skyCam.position.z=5;
+ X={S:scene(fog,sun,glow,earth,moon,ring),cam:box(1,.1,200),sun,glow,earth,moon,ring,fog,
+ globe,pin,path,G:scene(globe),gCam:box(1.14,.1,50),board,m1,B:scene(board,m1),bCam:box(1.75,.1,200),m2,C:scene(m2),cCam:box(.36,.1,200),Q:scene(sky),skyCam};
+}
+function spotOn(c){const v=(c.s+180-PER)*K,r=A*(1-ecc*ecc)/(1+ecc*Math.cos(v));return V(A*ecc+r*Math.cos(v),r*Math.sin(v),0)} // origin = ellipse centre
+function shape(){const b=A*Math.sqrt(1-ecc*ecc),pts=[];for(let i=0;i<160;i++)pts.push(V(A*Math.cos(i*Math.PI/80),b*Math.sin(i*Math.PI/80),0));
+ main.orbit.geometry.dispose();main.orbit.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),320,.45,6,true);
+ main.sun.position.x=main.glow.position.x=A*ecc;main.ticks.children.forEach((k,i)=>k.position.copy(spotOn(calc(STARTS[i]))));const so=ECL.inYear('solar',year);main.marks.children.forEach((k,i)=>{k.visible=!!so[i];if(so[i])k.position.copy(spotOn(calc(dayOf(so[i].utc))))})}
+
+// --- draw everything for the current moment and view ---
+let W=1,H=1,U=1;
+const fit=c=>{c.left=-W/2/U;c.right=W/2/U;c.top=H/2/U;c.bottom=-H/2/U;c.updateProjectionMatrix()};
+function size(){const s=$('stage').getBoundingClientRect();W=s.width;H=s.height;if(!W)return;R.main.setSize(W,H,false);
+ if(mode==='year'){U=Math.min(W/388,H/350);fit(main.cam)}
+ for(const k of['tilt','phase']){const q=$(k).getBoundingClientRect().width;R[k].setSize(q,q,false)}if(mode==='solar')shadowPath(ev());
+ const g=$('stars'),d=Math.min(devicePixelRatio||1,2);g.width=W*d;g.height=H*d;const x=g.getContext('2d');let z=7;const rnd=()=>(z=z*16807%2147483647)/2147483647;
+ for(let i=0;i<W*H/2600;i++){x.globalAlpha=.15+.7*rnd()**3;x.fillStyle=rnd()>.8?'#bcd6ff':'#fff';x.beginPath();x.arc(rnd()*W*d,rnd()*H*d,(.4+.8*rnd()**4)*d,0,7);x.fill()}}
+const scr=(p,cam)=>{const q=p.clone().project(cam);return[(q.x+1)*W/2,(1-q.y)*H/2]};
+const put=(e,x,y)=>{const h=e.offsetWidth/2+2;x=clamp(x,h,W-h);y=clamp(y,10,H-10);e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;return[x,y,h]};
+const look=()=>{const e=el*K,z=az*K;return{to:V(Math.sin(z)*Math.cos(e),-Math.cos(z)*Math.cos(e),Math.sin(e)),up:V(-Math.sin(z)*Math.sin(e),Math.cos(z)*Math.sin(e),Math.cos(e))}};
+const aim=(cam,at,to,up,d)=>{cam.position.copy(at).addScaledVector(to,d);cam.up.copy(up);cam.lookAt(at);cam.updateMatrixWorld()};
+const NAMES=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];
+const draw=()=>mode==='year'?drawYear():drawEclipse();
+
+function drawYear(){
+ const c=calc(day);
+ $('date').textContent=`${date(day)}, ${year}`;$('sub').textContent=c.dist.toFixed(1)+' million km from the Sun';$('day').value=day;$('day').setAttribute('aria-valuetext',date(day));
+ const a=Math.abs(c.dec),ds=a.toFixed(1);$('lean').textContent=a<2?'Neither pole leans to the Sun':c.dec>0?'North leans toward the Sun':'North leans away from the Sun';
+ $('over').textContent=ds==='0.0'?'Sun overhead at the equator':`Sun overhead at ${ds}° ${c.dec>0?'north':'south'}`;
+ const f=mod(c.m-c.s)/90,k=Math.round(f),near=k=>ECL.inYear(k,year).find(e=>Math.abs(dayOf(e.utc)-day)<.6),le=near('lunar');$('pname').textContent=Math.abs(f-k)<.14?NAMES[k%4*2]:NAMES[Math.floor(f)*2+1];
+ $('plit').textContent=near('solar')?'Solar eclipse today':le?(le.kind==='faint'?'Faint lunar eclipse today':'Lunar eclipse today'):Math.round(50-50*Math.cos(f*90*K))+'% of the face is lit';
+ if(!ok)return;
+ const{to,up}=look(),{cam}=main;aim(cam,V(0,0,0),to,up,1500);
+ const L=dir(c.s),M=dir(c.m,c.b),P=spotOn(c);
+ main.sys.position.copy(P);main.moon.position.copy(M).multiplyScalar(RING);
+ const inc=5.128*K,no=(c.node-PER)*K;main.ring.quaternion.setFromUnitVectors(Z,V(Math.sin(inc)*Math.sin(no),-Math.sin(inc)*Math.cos(no),Math.cos(inc)));
+ orient(main.earth,AX,prime());orient(tilt.big,AX,prime());
+ const near1=M.clone().negate();faceEarth(main.moon,near1);faceEarth(phase.pm,near1);
+ for(const m of[main.earth,main.moon,tilt.big,phase.pm])m.material.uniforms.L.value.copy(L);
+ main.earth.material.uniforms.E.value.copy(to);main.moon.material.uniforms.E.value.copy(to);phase.pm.material.uniforms.E.value.copy(near1);
+ MAT.sun.uniforms.E.value.copy(to);MAT.sun.uniforms.t.value=day*.012;
+ aim(phase.cam,V(0,0,0),near1,Z,10);
+ const sx=L.dot(LEAN);$('rays').setAttribute('opacity',Math.abs(sx).toFixed(2));$('rays').setAttribute('transform',sx>0?'translate(200 0) scale(-1 1)':'');
+ $('sl').setAttribute('opacity',Math.abs(sx)>.25?1:0);$('sl').setAttribute('x',sx>0?197:3);$('sl').setAttribute('text-anchor',sx>0?'end':'start');
+ R.main.render(main.S,cam);R.tilt.render(tilt.S,tilt.cam);R.phase.render(phase.S,phase.cam);
+ put($('n'),...scr(P.clone().addScaledVector(AX,RE*2.2),cam));
+ const o=scr(V(0,0,0),cam),e=el*K;
+ const label=(id,p,wide)=>{const q=scr(p,cam);let x=q[0]-o[0],y=q[1]-o[1];const l=Math.hypot(x,y)||1;x/=l;y/=l;
+  const far=Math.max((RING*Math.hypot(x,y*Math.sin(e))+RM+8)*U+8+wide*Math.abs(x),40*U*Math.abs(y));return put($(id),q[0]+x*far,q[1]+y*far)};
+ const used=[],hit=p=>used.some(u=>Math.abs(u[0]-p[0])<u[2]+p[2]&&Math.abs(u[1]-p[1])<17);
+ main.marks.children.forEach((k,i)=>{const h=$('x'+i);h.hidden=!k.visible||el<20;if(h.hidden)return;let p=label('x'+i,k.position,12);if(hit(p))p=put(h,p[0],p[1]+18);used.push(p)});
+ // month labels give way to eclipse labels
+ for(const i of[0,3,6,9]){const h=$('l'+i);h.hidden=el<20&&i%6===3;if(h.hidden)continue;const p=label('l'+i,main.ticks.children[i].position,12);h.hidden=hit(p)}
+}
+
+// zoom and centre the eclipse picture so that every [position, radius] stays in view from any side
+function frame(to,up,balls){const rt=up.clone().cross(to),a=[1e9,1e9],b=[-1e9,-1e9];
+ for(const[p,q]of balls)[p.dot(rt),p.dot(up)].forEach((v,i)=>{a[i]=Math.min(a[i],v-q);b[i]=Math.max(b[i],v+q)});
+ U=Math.min(W/8,(W-24)/(b[0]-a[0]),(H-76)/(b[1]-a[1]));fit(X.cam);return rt.multiplyScalar((a[0]+b[0])/2).addScaledVector(up,(a[1]+b[1])/2)}
+
+// the red line: where the centre of the Moon's shadow crosses Earth
+function shadowPath(e){const pts=[];for(let h=-e.half;h<=e.half;h+=.02){const s=ECL.spot(e,h);if(s)pts.push(onGlobe(s,1.004))}
+ X.path.geometry.dispose();X.path.geometry=pts.length>3?new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),240,1.4/($('tilt').clientWidth||300),6):new THREE.BufferGeometry()}
+const onGlobe=([lat,lon],r)=>V(Math.cos(lat*K)*Math.cos(lon*K),Math.sin(lat*K),-Math.cos(lat*K)*Math.sin(lon*K)).multiplyScalar(r);
+
+function drawEclipse(){
+ const solar=mode==='solar',e=ev(),s=ECL.at(e,t),now=clock(e.utc+t*36e5);let sky,sh;
+ $('date').textContent=`${now.day}, ${now.time} IST`;$('time').value=t;$('time').setAttribute('aria-valuetext',now.time);
+ $('sub').textContent=solar?'The Moon is between the Sun and Earth':'Earth is between the Sun and the Moon';
+ if(solar){sky=ECL.sky(e,t,spotOf());const mid=ECL.spot(e,t);const ring=sky.q<1&&Math.abs(sky.cov-sky.q**2)<1e-9,up=sky.alt>-.3,p=Math.round(sky.cov*100);
+  $('lean').textContent=mid?(ECL.sky(e,t,mid).q<1?'In the dark centre, people see a ring':'In the black spot, the Sun is fully covered'):Math.hypot(s.m[1],s.m[2])<1+ECL.MOON-s.m[0]*(ECL.SUN+ECL.MOON)/s.ds?'Only the partial shadow is on Earth now':'The shadow is not touching Earth';
+  $('over').textContent=(e.kind==='partial'?'The centre of the shadow misses Earth.':'Red line: path of the centre.')+' White circle: your viewing place.';
+  $('down').hidden=up;$('pname').textContent=!up?'The Sun is below the horizon':sky.cov>=1?'The whole Sun is covered':ring?'A ring of Sun is left':sky.cov>0?`${Math.max(p,1)}% of the Sun is covered`:'The Sun is not covered';
+  $('plit').textContent=deep.cov?`Most covered: ${Math.round(deep.cov*100)}% at ${clock(e.utc+deep.t*36e5).time}`:'This eclipse cannot be seen from here'}
+ else{sh=ECL.shade(e,t);const p=Math.round(sh.inFull*100);
+  $('lean').textContent=sh.inFull>=1?'The whole Moon is in full shadow':sh.inFull>0?'The Moon is partly in full shadow':sh.inPart>0?'The Moon is in the partial shadow only':'The Moon is outside the shadow';
+  $('over').textContent='Red circle: full shadow. Grey: partial shadow. The Moon moves right to left.';
+  $('pname').textContent=sh.inFull>=1?'The Moon looks red':sh.inFull>0?'A bite out of the Moon':sh.inPart>0?'Slightly dull, hard to notice':'Normal full moon';
+  $('plit').textContent=`${p}% of the face is in full shadow`}
+ if(!ok)return;
+ const{to,up}=look(),O=V(0,0,0),big=solar?{D:10.6,Rs:1.366,L:DIST[e.kind]}:{D:9,Rs:1.5,L:2.6},vec=a=>V(...a);
+ // sideways offsets keep their real size in Earth radii (a little wider for lunar, to match the wider drawn shadow)
+ const k=solar?(big.D-big.L)/big.D:1.25,moonAt=h=>{const m=ECL.at(e,h).m,y=m[1]*k,z=m[2]*k;return V((solar?-1:1)*Math.sqrt(big.L**2-y*y-z*z),y,z)};
+ const M=moonAt(t),S=V(-big.D,0,0),ax=ECL.axes(s),pole=vec(ax.pole),pr=vec(ax.prime),set4=(u,p,r)=>u.value.set(p.x,p.y,p.z,r);
+ X.sun.position.copy(S);X.sun.scale.setScalar(big.Rs);X.glow.position.copy(S);X.glow.scale.setScalar(big.Rs*5.2);
+ MAT.sun.uniforms.E.value.copy(to);MAT.sun.uniforms.t.value=t*.05;
+ X.moon.position.copy(M);faceEarth(X.moon,M.clone().normalize().negate());orient(X.earth,pole,pr);
+ X.ring.scale.setScalar(big.L);X.ring.quaternion.setFromUnitVectors(Z,M.clone().cross(moonAt(t+.3)).normalize());
+ const ue=X.earth.material.uniforms,um=X.moon.material.uniforms;ue.L.value.set(-1,0,0);um.L.value.copy(S).sub(M).normalize();ue.E.value.copy(to);um.E.value.copy(to);
+ set4(ue.sunP,S,big.Rs);set4(um.sunP,S,big.Rs);set4(ue.occ,M,solar?.33:0);set4(um.occ,O,solar?0:1);um.red.value=.8;um.soft.value=.45;
+ // the lit sheet runs through the shadow's axis and turns to face the viewer
+ const a=solar?M.clone().sub(S).normalize():V(1,0,0),nrm=to.clone().addScaledVector(a,-to.dot(a)).normalize(),len=big.D+(solar?3.4:5),uf=MAT.fog.uniforms;
+ X.fog.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,nrm.clone().cross(a),nrm));X.fog.scale.set(len,12,1);X.fog.position.copy(S).addScaledVector(a,len/2);
+ set4(uf.sunP,S,big.Rs);set4(uf.moonP,M,.33);set4(uf.earthP,O,1);uf.ax.value.copy(a);uf.E.value.copy(to);uf.len.value=len;uf.lm.value=solar?1:0;
+ aim(X.cam,frame(to,up,[[S,big.Rs],[O,1],[V(solar?2.2:3.9,0,0),.2],...[-e.half,0,e.half].map(h=>[moonAt(h),.4])]),to,up,60);uf.dim.value=Math.min(1,(1-Math.abs(to.dot(a)))*12);R.main.render(X.S,X.cam);
+ const at=(id,p,dy,dx=0)=>{const q=scr(p,X.cam);put($(id),q[0]+dx*U,q[1]+dy)};
+ const v=solar||el>60?1:Math.sign(e.z[0]); // in a lunar eclipse, labels keep clear of the side the Moon passes on
+ at('eSun',S,big.Rs*U+14);at('eEarth',O,(U+14)*v,solar?.6:-.5);at('eMoon',M,-.33*U-13);
+ const b=nrm.clone().cross(a);if(b.dot(up)<0)b.negate();
+ const call=(id,ln,p,dx,dy)=>{const q=scr(p,X.cam),h=$(id).offsetWidth/2+2,x=Math.max(h,Math.min(W-h,q[0]+dx*U)),y=Math.max(10,Math.min(H-10,q[1]+dy*U));put($(id),x,y);$(ln).setAttribute('d',`M${x.toFixed(1)} ${(y-Math.sign(dy)*11).toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`)};
+ if(solar){call('eFull','d1',M.clone().addScaledVector(a,.95),-.6,1.6);call('ePart','d2',M.clone().addScaledVector(a,1).addScaledVector(b,.4),-.8,-1.6)}
+ else{call('eFull','d1',V(1.75,0,0).addScaledVector(b,-.45*v),.8,1.6*v);call('ePart','d2',V(1.5,0,0).addScaledVector(b,1.1*v),-.9,-1.15*v)}
+ // real-scale close-ups
+ const far=V(-e.ds,0,0),Rm=vec(s.m);
+ if(solar){orient(X.globe,pole,pr);const pp=onGlobe(spotOf(),1);X.pin.position.copy(pp).multiplyScalar(1.006);X.pin.quaternion.setFromUnitVectors(Z,pp);const g=X.globe.material.uniforms;g.L.value.set(-1,0,0);g.E.value.set(-1,0,0);set4(g.sunP,far,ECL.SUN);set4(g.occ,Rm,ECL.MOON);
+  aim(X.gCam,O,V(-1,0,0),pole,10);R.tilt.render(X.G,X.gCam);
+  const q=MAT.sky.uniforms;q.off.value.set(...sky.off);q.q.value=sky.q;q.cov.value=sky.cov;q.up.value=sky.alt>-.3?1:0;R.phase.render(X.Q,X.skyCam)}
+ else{const near=Rm.clone().normalize().negate(),sunward=far.clone().sub(Rm).normalize();X.board.position.set(s.m[0]+.4,0,0);set4(MAT.board.uniforms.sunP,far,ECL.SUN);set4(MAT.board.uniforms.occ,O,ECL.EARTH);
+  for(const m of[X.m1,X.m2]){m.position.copy(Rm);faceEarth(m,near);const g=m.material.uniforms;g.L.value.copy(sunward);g.E.value.copy(near);set4(g.sunP,far,ECL.SUN);set4(g.occ,O,ECL.EARTH);g.soft.value=.4;g.red.value=.2+.65*Math.max(0,(sh.inFull-.5)/.5)**2}
+  const pt=h=>{const m=ECL.at(e,h).m,q=100/1.75;return(100-m[1]*q).toFixed(1)+' '+(100-m[2]*q).toFixed(1)};$('track').setAttribute('d',`M${pt(-e.half)}L${pt(e.half)}`);
+  X.m1.material.uniforms.red.value=.85;
+  X.bCam.position.set(0,0,0);X.bCam.up.copy(Z);X.bCam.lookAt(1,0,0);R.tilt.render(X.B,X.bCam);
+  X.cCam.up.copy(Z);X.cCam.position.copy(Rm).addScaledVector(near,20);X.cCam.lookAt(Rm);R.phase.render(X.C,X.cCam)}
+}
+
+// --- "Why not every month?": every new or full moon of the year, to scale ---
+const NUM=['no','one','two','three','four','five'],TIMES=['never','once','twice','three times','four times','five times'];
+function drawMonths(){if(mode==='year')return;const g=$('months'),w=g.clientWidth;if(!w)return;const solar=mode==='solar',d=ECL.months(mode,year),hits=d.filter(m=>m.hit),cw=w/d.length,r=Math.min(17,cw*(solar?.42:.34)),mid=r*5.7+6,h=Math.ceil(mid+r*5.7+(cw<50?66:48)),base=mid+r*5.7+16;
+ const c=(x,y,q,f,o='')=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${q.toFixed(1)}" fill="${f}" ${o}/>`;let back='',front='',line='',row=0;
+ d.forEach(({date:{short:name},off,hit},i)=>{const x=cw*(i+.5),y=mid-off*r;line+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);
+  back+=solar?c(x,mid,r,'#3f78b4'):c(x,mid,r*1.27,'#2c3140')+c(x,mid,r*.73,'#74281a');
+  front+=solar?c(x,y,r*.55,'#aeb8c8',`fill-opacity=".62"${hit?' stroke="#ffb845" stroke-width="2"':''}`)+c(x,y,Math.max(1,r*.07),'#05070c'):c(x,y,Math.max(2.4,r*.2725),'#f0f2f5',hit?'stroke="#ffb845" stroke-width="2"':'');
+  front+=cw<50?`<text x="${x}" y="${base}" text-anchor="middle" style="font-weight:400;fill:#a9b4c6">${name[0]}</text>`:'';
+  if(cw>=50||hit)front+=`<text x="${x}" y="${cw<50?base+18+18*(row=d[i-1]?.hit?1-row:0):base}" text-anchor="middle" style="${hit?'fill:#ffb845':'font-weight:400;fill:#a9b4c6'}">${name}</text>`});
+ g.setAttribute('height',h);g.innerHTML=`<path d="${line}" fill="none" stroke="#a9b4c6" stroke-opacity=".3"/>${back}${front}`;
+ const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1],n=k=>hits.filter(m=>m.hit.kind===k).length,all=hits.map(m=>m.date.short);
+ g.setAttribute('aria-label',solar?`Every new moon of ${year}. The Moon's shadow hits Earth on ${list(all)}.`:`Every full moon of ${year}. The Moon meets Earth's shadow on ${list(all)}.`);
+ $('whyText').textContent=solar?`The Moon’s orbit is tilted about 5°, so at most new moons its shadow passes above or below Earth and misses. This is every new moon of ${year}, drawn to scale: Earth in blue and the Moon’s shadow in grey. It hits ${hits.length<3?'only ':''}${TIMES[hits.length]}.`
+  :`The Moon’s orbit is tilted about 5°, so at most full moons the Moon passes above or below Earth’s shadow. This is every full moon of ${year}, drawn to scale: Earth’s shadow with its red full-shadow centre, and the Moon in white. `+(n('faint')===hits.length?`It touches only the outer part, ${TIMES[hits.length]}, so ${year} has no total or partial lunar eclipse.`:`It meets the shadow ${TIMES[hits.length]}: ${list(['total','partial','faint'].filter(n).map(k=>`${NUM[n(k)]} ${k}`))}.`)}
+
+// --- playing, picking and dragging ---
+function set(v){on=v;$('play').textContent=v?'Pause':'Play';if(v){last=0;requestAnimationFrame(tick)}}
+function tick(n){if(!on)return;const s=last?Math.min(n-last,100)/1000:0;last=n;
+ if(mode==='year'){day+=s*5;spin+=s*.5;if(day>=len-.05){day=len-.05;draw();set(false);$('note').textContent='One year done: Earth is back where it started, and the Moon has gone around it more than 13 times.';return}}
+ else{const e=ev(),x=Math.min(1,Math.abs(t-deep.t)/.5);t+=s*(mode==='solar'?.35*(.2+.8*x*x):.4);fresh=false;if(t>=e.half){t=e.half;draw();set(false);return}}
+ draw();requestAnimationFrame(tick)}
+function seen(p){const e=ev();if(!p){p=e.see[0];if(mine&&ECL.best(e,ECL.places[mine]).cov>.02)p=mine}
+ const own=e.see[0];$('place').replaceChildren(...[...(own in ECL.places?[]:[own]),...Object.keys(ECL.places)].map(n=>new Option(n,n)));
+ place=p;$('place').value=p;deep=ECL.best(e,spotOf());t=deep.cov?deep.t:0;fresh=true}
+const chip=(date,what,act)=>{const b=document.createElement('button'),h=document.createElement('b');h.textContent=date;b.append(h,what);b.onclick=act;return b};
+function pick(e){set(false);sel[mode]=e;$('time').min=-e.half;$('time').max=e.half;[...$('events').children].forEach((b,i)=>b.setAttribute('aria-pressed',ECL.inYear(mode,year)[i]===e));
+ if(mode==='solar'){seen();if(ok&&W>1)shadowPath(e)}else{t=0;deep={t:0,cov:0};fresh=true}$('enote').textContent=ECL.story(e);
+ for(const[id,way,l,z]of[['e0',-1,'‹ ',''],['e1',1,'',' ›']]){const x=ECL.total(e,way),b=$(id);b.hidden=!x;if(x){b.firstChild.textContent=l+x.date.day+z;b.onclick=()=>x.date.year===year?(pick(x),draw()):setYear(x.date.year,x)}}}
+// the buttons that depend on the year
+function fillYear(){$('year').value=year;$('y0').disabled=year===FIRST;$('y1').disabled=year===LAST;$('day').max=len-.05;$('day').setAttribute('aria-label','Date in '+year);
+ const s=ECL.seasons(year),what=['closest','equinox','solstice','farthest','equinox','solstice'];for(const b of $('jumps').children)if(b.dataset.s)b.textContent=`${date(s[b.dataset.s])}, ${what[b.dataset.s]}`;
+ ECL.inYear('solar',year).forEach((e,i)=>{$('x'+i).textContent=e.date.short});
+ // eclipses of the year on the orbit; the matching eclipse view then opens on the same one
+ const ecs=['solar','lunar'].flatMap(k=>ECL.inYear(k,year).map(e=>({k,e,d:dayOf(e.utc)}))).sort((a,b)=>a.d-b.d);$('eclipses').setAttribute('aria-label','Eclipses of '+year);$('eclipses').replaceChildren();
+ for(const{k,e,d}of ecs){const b=document.createElement('button'),h=document.createElement('b'),so=k==='solar';h.textContent=e.date.short;b.append(h,so?'Solar eclipse':'Lunar eclipse');
+  b.onclick=()=>{set(false);day=d;sel[k]=e;$('note').textContent=`${ECL.story(e)} Open ${so?'Solar':'Lunar'} eclipse at the top to watch it.`;draw()};$('eclipses').append(b)}
+ if(mode!=='year'){$('events').setAttribute('aria-label',`Eclipses of ${year}`);$('events').replaceChildren(...ECL.inYear(mode,year).map(e=>chip(e.date.day,e.tag,()=>{pick(e);draw()})));pick(sel[mode])}}
+const HINT='Pick a date above to see what is special about it.';
+// change the year, keeping the same day of the year; e: an eclipse to open on
+function setYear(y,e){set(false);const was=new Date(jan1()+day*DAY),part=day%1;calendar(y);day=Math.min(len-.05,(Date.UTC(year,was.getUTCMonth(),was.getUTCDate())-jan1())/DAY+part);
+ sel.solar=ECL.top('solar',year);sel.lunar=ECL.top('lunar',year);if(e)sel[e.group]=e;$('note').textContent=HINT;if(ok)shape();fillYear();draw();drawMonths();link(true)}
+// links such as #solar-eclipse-2031
+const HASH={year:'orbits',solar:'solar-eclipse',lunar:'lunar-eclipse'};
+const fromHash=()=>{const h=/^#([a-z-]+?)(?:-(\d{4}))?$/.exec(location.hash),m=h&&Object.keys(HASH).find(k=>HASH[k]===h[1]);return m?{mode:m,year:h[2]?clamp(+h[2],FIRST,LAST):null}:null};
+const link=quiet=>{const h=`#${HASH[mode]}-${year}`;try{quiet?location.replace(h):location.hash=h}catch(x){}};
+function go(m){views[kind()]=[el,az];set(false);mode=m;[el,az]=views[kind()];$('view').value=el;$('app').dataset.mode=m;
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.go===m);
+ if(m==='year'){$('t1').textContent="Earth's tilt, from the side";$('t2').textContent='Moon, seen from Earth';$('note').textContent=HINT;
+  $('stage').setAttribute('aria-label',"Earth on its elliptical orbit around the Sun, with the Moon circling Earth and Earth's axis marked N at the top");$('tilt').setAttribute('aria-label','Close-up of Earth');$('phase').setAttribute('aria-label',"The Moon's current phase")}
+ else{const so=m==='solar';if(ok&&!X)buildEclipses();
+  $('t1').textContent=so?'Moon’s shadow on Earth':'Path through Earth’s shadow';$('t2').textContent=so?'The Sun, seen from the ground':'The Moon, seen from Earth';
+  $('stage').setAttribute('aria-label',so?'The Sun, the Moon and Earth in a line, with the Moon’s shadow cone pointing toward Earth.':'The Sun, Earth and the Moon in a line, with the Moon passing through Earth’s shadow cone.');
+  $('tilt').setAttribute('aria-label',so?'Globe seen from the Sun, with the Moon’s shadow on it and its path as a red line':'Earth’s full and partial shadow as two circles, with the Moon crossing them');$('phase').setAttribute('aria-label',so?'The Sun with the Moon in front of it':'The Moon during the eclipse');
+  fillYear()}
+ if(ok)size();draw();drawMonths()}
+const TXT=['Earth is at its closest to the Sun, yet it is winter in the north. Distance does not cause the seasons; the tilt does.','Neither pole leans toward the Sun, so day and night are about equal everywhere.','The north leans toward the Sun. This is the longest day in the northern half of the world.','Earth is at its farthest, about 5 million km more than in January, in the middle of the northern summer.','Day and night are about equal again.','The north leans away from the Sun. This is the shortest day in the northern half of the world.'];
+function bind(){
+ for(const b of $('tabs').children)b.onclick=()=>{go(b.dataset.go);link()};
+ addEventListener('hashchange',()=>{const h=fromHash();if(!h)return;if(h.year&&h.year!==year)setYear(h.year);if(h.mode!==mode)go(h.mode)});
+ for(let y=FIRST;y<=LAST;y++)$('year').append(new Option(y,y));$('year').onchange=e=>setYear(+e.target.value);$('y0').onclick=()=>setYear(year-1);$('y1').onclick=()=>setYear(year+1);
+ $('place').onchange=e=>{set(false);const p=e.target.value;mine=p in ECL.places?p:'';seen(p);draw()};
+ $('play').onclick=()=>{if(!on){if(mode==='year'){if(day>=len-.1)day=0;$('note').textContent=''}else if(fresh||t>=ev().half-.01)t=-ev().half}set(!on)};
+ $('day').oninput=e=>{set(false);day=+e.target.value;$('note').textContent='';draw()};
+ $('time').oninput=e=>{set(false);t=+e.target.value;fresh=false;draw()};
+ $('view').oninput=e=>{el=+e.target.value;if(mode!=='year'&&!turned)az=VIEW.ecl[1]*Math.min(1,(90-el)/(90-VIEW.ecl[0]));draw()};
+ $('reset').onclick=()=>{turned=false;[el,az]=VIEW[kind()];$('view').value=el;draw()};
+ const sh=v=>{ecc=v?.0167:.4;$('s1').setAttribute('aria-pressed',!v);$('s2').setAttribute('aria-pressed',v);$('note').textContent=v?'The real orbit is almost a perfect circle, with the Sun slightly off-centre.':'The ellipse is stretched here so that you can see its shape.';if(ok)shape();draw()};
+ $('s1').onclick=()=>sh(false);$('s2').onclick=()=>sh(true);
+ const g=$('stage');let p=null;
+ g.onpointerdown=e=>{p=[e.clientX,e.clientY];g.setPointerCapture(e.pointerId);g.classList.add('drag')};
+ g.onpointermove=e=>{if(!p)return;turned=true;az-=(e.clientX-p[0])*.4;if(e.pointerType!=='touch'){el=Math.max(5,Math.min(90,el+(e.clientY-p[1])*.3));$('view').value=el}p=[e.clientX,e.clientY];draw()};
+ g.onpointerup=g.onpointercancel=()=>{p=null;g.classList.remove('drag')};
+ for(const b of $('jumps').children)b.onclick=()=>{set(false);
+  if(b.dataset.s){day=ECL.seasons(year)[b.dataset.s];$('note').textContent=TXT[b.dataset.s]}
+  else{const full=+b.dataset.m,ms=ECL.nextMoon(full,msOf(day)+DAY/2),y=ms&&clock(ms).year;
+   if(!ms)$('note').textContent=`That was the last one of ${LAST}.`;else{if(y!==year)setYear(y);day=dayOf(ms);$('note').textContent=full?`Full moon on ${date(day)}. Earth is between the Sun and the Moon, so we see its whole lit side.`:`New moon on ${date(day)}. The Moon is between Earth and the Sun, so its lit side faces away from us.`}}
+  draw()};
+}
+function start(s){s=s||{};const h=fromHash(),find=k=>s.sel&&ECL.inYear(k,year).find(e=>e.utc===s.sel[k]);
+ if(s.day!=null){day=s.day;ecc=s.ecc;views.year=s.views?.year??[s.el,s.az];views.ecl=s.views?.ecl??views.ecl;$('s1').setAttribute('aria-pressed',ecc>.1);$('s2').setAttribute('aria-pressed',ecc<.1)}
+ calendar(h?.year||s.year||year);day=Math.min(day,len-.05);mine=s.mine||'';for(const k of['solar','lunar'])sel[k]=find(k)||ECL.top(k,year);
+ [el,az]=views.year;$('view').value=el;
+ try{build();shape();size();const ro=new ResizeObserver(()=>{size();draw();drawMonths()});ro.observe($('stage'));ro.observe($('tilt').parentNode)}
+ catch(err){console.error(err);ok=false;const mo=new ResizeObserver(drawMonths);mo.observe($('app'))}
+ bind();fillYear();
+ const m=h?.mode||s.mode||'year';if(m!=='year'){go(m);if(s.mode===m&&s.year===year&&s.t!=null){if(s.place&&m==='solar')seen(s.place);t=s.t;fresh=false;draw()}}else draw();
+ if(!ok)$('note').textContent='The 3D pictures could not start in this browser, but the dates and figures still work.'}
+start();
+}
+</script></body></html>
